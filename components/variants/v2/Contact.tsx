@@ -180,6 +180,12 @@ export function VariantContact() {
             >
               V2 WebGL →
             </Link>
+            <Link
+              href="/v3"
+              className="font-mono text-[9px] text-[#767676] hover:text-black tracking-wider transition-colors"
+            >
+              V3 EDEN REDONA →
+            </Link>
           </div>
         </div>
 
