@@ -186,6 +186,12 @@ export function VariantContact() {
             >
               V3 EDEN REDONA →
             </Link>
+            <Link
+              href="/v4"
+              className="font-mono text-[9px] text-[#767676] hover:text-black tracking-wider transition-colors"
+            >
+              V4 MADE IN HONOLULU →
+            </Link>
           </div>
         </div>
 
