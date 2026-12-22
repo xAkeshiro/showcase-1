@@ -190,7 +190,7 @@ export function VariantContact() {
               href="/v4"
               className="font-mono text-[9px] text-[#767676] hover:text-black tracking-wider transition-colors"
             >
-              V4 MADE IN HONOLULU →
+              V4 A MAP OF HOME →
             </Link>
           </div>
         </div>

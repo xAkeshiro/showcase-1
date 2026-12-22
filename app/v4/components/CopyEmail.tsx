@@ -11,17 +11,8 @@ export function CopyEmail() {
     return () => clearTimeout(id);
   }, [state]);
   return (
-    <button
-      type="button"
-      className="v4-cta"
-      onClick={() =>
-        navigator.clipboard.writeText(site.email).then(
-          () => setState('done'),
-          () => setState('fail'),
-        )
-      }
-    >
-      <span aria-live="polite">{state === 'done' ? 'Copied' : state === 'fail' ? 'Select it above to copy' : 'Copy address'}</span>
+    <button type="button" className="v4-copyit" onClick={() => navigator.clipboard.writeText(site.email).then(() => setState('done'), () => setState('fail'))}>
+      <span aria-live="polite">{state === 'done' ? 'Copied' : state === 'fail' ? 'Select it above' : 'Copy address'}</span>
     </button>
   );
 }

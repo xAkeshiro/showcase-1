@@ -1,32 +1,27 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
-import { beforePaint } from './lib/colorway';
 import { site } from './lib/content';
-import { dyeSheet } from './lib/dyes';
 import './v4.css';
 
-const shrikhand = localFont({ src: './fonts/shrikhand.woff2', variable: '--f-shrikhand', weight: '400', display: 'swap' });
-const cabin = localFont({ src: './fonts/cabin.woff2', variable: '--f-cabin', weight: '400 700', display: 'swap' });
+const geologica = localFont({
+  src: './fonts/geologica.woff2',
+  variable: '--f-geo',
+  weight: '100 900',
+  display: 'swap',
+});
+// three characters each: black star in Japanese and Chinese, and in Korean
+const dela = localFont({ src: './fonts/dela.woff2', variable: '--f-dela', weight: '400', display: 'swap', preload: false });
+const han = localFont({ src: './fonts/han.woff2', variable: '--f-han', weight: '400', display: 'swap', preload: false });
 
-const title = 'Eden Redona, made in Honolulu';
+const title = 'Eden Redona, from Oahu';
 export const metadata: Metadata = {
-  title: { absolute: title, template: '%s · Eden Redona' },
+  title: { absolute: title },
   description: site.intro,
   openGraph: { title, description: site.intro, type: 'website' },
   twitter: { card: 'summary_large_image' },
 };
+export const viewport: Viewport = { themeColor: '#f3f4f6' };
 
-export const viewport: Viewport = { themeColor: '#d63f2c' };
-
-export default function V4Layout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className={`v4 ${shrikhand.variable} ${cabin.variable}`} data-cw="honolulu" suppressHydrationWarning>
-      <script dangerouslySetInnerHTML={{ __html: beforePaint }} />
-      <style dangerouslySetInnerHTML={{ __html: dyeSheet }} />
-      <a className="v4-skip" href="#v4-main">
-        Skip to content
-      </a>
-      {children}
-    </div>
-  );
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return <div className={`v4 ${geologica.variable} ${dela.variable} ${han.variable}`}>{children}</div>;
 }
