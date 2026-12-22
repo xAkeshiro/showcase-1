@@ -2,10 +2,14 @@
  * Every word on the map. Dates and roles come from Eden's résumé; the early
  * years, the CyberPatriot rankings and Kikaru's user count come from Eden.
  */
-import { site } from '../../v3/lib/content';
 import type { LatLon, MapId } from './geo';
 
-export { site };
+export const site = {
+  intro: 'Designer, 3D artist and developer from Oahu. A map of the places I’ve lived, and what I made in each.',
+  email: 'xakeshiro@gmail.com',
+  linkedin: 'https://linkedin.com/in/eden-redona-879951279',
+  resume: 'https://kurosei.studio/Eden-Redona-Resume.pdf',
+} as const;
 
 /** stops with a mark floating over them */
 export type SiteId = 'craft' | 'cyberpatriot' | 'kikaru' | 'seattle' | 'tokyo' | 'art-code';
