@@ -1,12 +1,11 @@
-/** Oahu drawn as contour lines. All distances are kilometres, heights metres. */
-export const EX = 1.9; // how much taller than life the mountains stand
+/** Ground drawn as contour lines. All distances are kilometres, heights metres. */
 
 /** paper laid behind the words: from the left on wide screens, from below on tall ones */
 export const veil = /* glsl */ `
   uniform vec4 uVeil;              // strength, where the words end (below 0 on tall screens), screen size in pixels
   float veil() {
     vec2 s = gl_FragCoord.xy / uVeil.zw;
-    return uVeil.x * (1.0 - (uVeil.y < 0.0 ? smoothstep(0.4, 0.56, s.y) * (1.0 - smoothstep(0.85, 0.93, s.y)) : smoothstep(uVeil.y * 0.86, uVeil.y + 0.19, s.x)));
+    return uVeil.x * (1.0 - (uVeil.y < 0.0 ? smoothstep(0.41, 0.5, s.y) * (1.0 - smoothstep(0.85, 0.93, s.y)) : smoothstep(uVeil.y * 0.86, uVeil.y + 0.19, s.x)));
   }
 `;
 
@@ -14,6 +13,7 @@ const common = /* glsl */ `
   uniform sampler2D uMap;          // r = height in metres, g = shoreline (0.5 at the water's edge)
   uniform vec2 uMapSize;           // pixels
   uniform vec3 uGeo;               // map pixel at the world origin, km per pixel
+  uniform vec2 uTall;              // how much taller than life the ground stands, its highest metre
   vec2 toUv(vec2 km) { return (km / uGeo.z + uGeo.xy) / uMapSize; }
 `;
 
@@ -27,7 +27,7 @@ export const terrainVert = /* glsl */ `
     vec2 w = position.xy * mix(a * a * 0.96 + 0.04, vec2(1.0), uEven) * uReach + uFocus;
     vKm = w;
     float h = textureLod(uMap, toUv(w), 0.0).r;
-    gl_Position = projectionMatrix * viewMatrix * vec4(w.x, max(h, 0.0) * 0.001 * ${EX.toFixed(2)}, w.y, 1.0);
+    gl_Position = projectionMatrix * viewMatrix * vec4(w.x, max(h, 0.0) * 0.001 * uTall.x, w.y, 1.0);
   }
 `;
 
@@ -44,6 +44,10 @@ export const terrainFrag = /* glsl */ `
   uniform float uPulseA;
   uniform vec2 uTrace;             // height under the pointer, strength
   uniform vec2 uFog;               // start, end distance
+  uniform vec2 uMid;               // the lines are drawn round this point
+  uniform vec2 uGrid;              // km in a quarter of a degree, east and north
+  uniform float uDeep;             // how much coarser the lines on the sea floor are
+  uniform float uLow;              // 1 where plains get lines of their own, at 10, 20, 40 and 80 metres
   uniform float uSoft;             // extra smoothing for the wide view
   in vec2 vKm;
   out vec4 outColor;
@@ -85,15 +89,16 @@ export const terrainFrag = /* glsl */ `
     float d = distance(vKm, uSite.xy);
     float blue = uSite.w * (1.0 - smoothstep(uSite.z * 0.55, uSite.z, d));
 
-    // each level is drawn round the island, the high ones a little later
-    float turn = atan(vKm.y - uFocusHome().y, vKm.x - uFocusHome().x) / 6.28318 + 0.5;
-    float level = clamp(max(h, 0.0) / 1200.0, 0.0, 1.0);
+    // each level is drawn round the map, the high ones a little later
+    float turn = atan(vKm.y - uMid.y, vKm.x - uMid.x) / 6.28318 + 0.5;
+    float level = clamp(max(h, 0.0) / uTall.y, 0.0, 1.0);
     float drawn = smoothstep(0.0, 0.03, uDraw * 1.75 - level * 0.7 - turn - 0.02);
     float drawnSea = smoothstep(0.0, 1.0, uDraw * 2.0 - 1.0);
 
     float heavy, sheavy;
     float fine = contours(h, uStep, uPx, heavy);
-    float sea = contours(-h, uStep * 16.0, uPx, sheavy);
+    float sea = contours(-h, uStep * uDeep, uPx, sheavy);
+    float low = uLow * stroke(log2(max(h - 0.5, 1.0) / 5.0), uPx) * step(7.5, h) * step(h, 100.0);
     float coast = 1.0 - smoothstep(uPx * 0.9 - 0.5, uPx * 0.9 + 0.5, abs(shore - 0.5) / max(fwidth(shore), 1e-5));
 
     vec3 n = normalize(vec3(-dFdx(h), 14.0 * foot * uGeo.z, -dFdy(h)));
@@ -101,17 +106,17 @@ export const terrainFrag = /* glsl */ `
     col = mix(col, col * vec3(0.945, 0.95, 0.96), land * uDraw * clamp(0.35 + 0.65 * smoothstep(1.0, 0.2, n.y), 0.0, 1.0));
 
     vec3 ink = mix(uInk, uBlue, blue);
-    float landLine = max(fine * mix(0.34, 0.9, blue), heavy * mix(0.8, 1.0, blue));
+    float landLine = max(max(fine * mix(0.34, 0.9, blue), low * 0.34), heavy * mix(0.8, 1.0, blue));
     col = mix(col, ink, land * landLine * drawn);
     col = mix(col, mix(uPaper, uInk, 0.17), (1.0 - land) * max(sea * 0.55, sheavy) * drawnSea);
     col = mix(col, uInk, coast * smoothstep(0.0, 0.03, uDraw * 1.75 - turn - 0.02));
 
     // the graticule: a small cross on the water every quarter of a degree
-    vec2 g = vKm / vec2(25.9, 27.7), gd = abs(g - floor(g + 0.5)) / max(fwidth(g), vec2(1e-6));
+    vec2 g = vKm / uGrid, gd = abs(g - floor(g + 0.5)) / max(fwidth(g), vec2(1e-6));
     float cross_ = max(step(gd.x, uPx * 0.5) * step(gd.y, uPx * 4.5), step(gd.y, uPx * 0.5) * step(gd.x, uPx * 4.5));
     col = mix(col, mix(uPaper, uInk, 0.42), cross_ * (1.0 - land) * drawnSea);
 
-    // the height under the pointer, traced round the whole island
+    // the height under the pointer, traced round the whole map
     float tr = abs(h - uTrace.x) / max(fwidth(h), 1e-4);
     col = mix(col, uBlue, land * uTrace.y * (1.0 - smoothstep(uPx * 1.0 - 0.5, uPx * 1.0 + 0.5, tr)) * step(2.0, uTrace.x));
 
@@ -126,7 +131,7 @@ export const terrainFrag = /* glsl */ `
     float fade = smoothstep(0.0, 0.07, min(e.x * 1.33, e.y)) * (1.0 - smoothstep(uFog.x, uFog.y, 1.0 / gl_FragCoord.w));
     outColor = vec4(mix(uPaper, col, fade * (1.0 - veil())), 1.0);
   }
-`.replace(/uFocusHome\(\)/g, 'vec2(-1.0, 3.0)');
+`;
 
 export const starVert = /* glsl */ `
   in float mag;

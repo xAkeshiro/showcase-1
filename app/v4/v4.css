@@ -1,4 +1,4 @@
-/* /v4: one screen over a contour map of Oahu. Paper, ink, one blue. */
+/* /v4: one screen over contour maps of the places Eden has lived. Paper, ink, one blue. */
 .v4 {
   --paper: #f3f4f6;
   --ink: #0b0c0f;
@@ -53,11 +53,12 @@
 .v4-stop[data-on] { visibility: visible; opacity: 1; transition: none; }
 [data-open] > .v4-stop { opacity: 0; transition: opacity 0.25s linear; }
 .v4-s-island { --wait: 0.15s; }
+[data-route] > .v4-stop { --wait: 1.75s; }
 .v4-copy { position: absolute; left: var(--pad); bottom: var(--pad); display: grid; justify-items: start; gap: clamp(16px, 2.4svh, 26px); pointer-events: none; }
 .v4-copy > * { pointer-events: auto; }
 .v4-copy > .v4-title, .v4-copy > .v4-line { pointer-events: none; }
 .v4-line { max-width: 27em; font-size: clamp(16px, 1.25vw, 20px); color: var(--soft); text-wrap: pretty; }
-.v4-line b { font-weight: 600; color: var(--ink); }
+.v4-line b { display: block; font-weight: 600; color: var(--ink); }
 
 .v4-btn { position: relative; display: inline-flex; align-items: center; min-height: 48px; padding: 0 34px 0 22px; background: var(--ink); color: #fff; font-weight: 560; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%); background-image: linear-gradient(135deg, var(--blue) 50%, transparent 50%); background-size: 260% 100%; background-position: 100% 0; transition: background-position 0.55s var(--cut); }
 .v4 button.v4-btn { padding: 0 34px 0 22px; background-color: var(--ink); color: #fff; }
@@ -68,8 +69,8 @@
 /* the frame changes colour as the plates pass under it, right side first */
 .v4-brand, .v4-scale, .v4-next { color: var(--ink); --when: 0.55s; }
 .v4-brand { --when: 0.3s; }
-[data-at='taste'] :is(.v4-scale, .v4-next) { --when: 0.2s; }
-[data-at='taste'] .v4-brand { --when: 0.52s; }
+[data-at='likes'] :is(.v4-scale, .v4-next) { --when: 0.2s; }
+[data-at='likes'] .v4-brand { --when: 0.52s; }
 [data-tone='ink'] :is(.v4-brand, .v4-scale, .v4-next) { color: #fff; }
 .v4-brand { transition: color 0.15s linear var(--when); }
 .v4-hud > * { pointer-events: auto; }
@@ -115,17 +116,22 @@
 .v4-pin { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.25s linear; font-weight: 600; white-space: nowrap; }
 .v4-pin .v4-star { position: absolute; left: -11px; top: -11px; font-size: 22px; color: var(--blue); transition: transform 0.5s var(--cut); }
 .v4-pin span { position: absolute; left: 20px; top: -0.75em; background: var(--paper); padding: 0 6px; }
-.v4-pin-peak { visibility: hidden; font-weight: 500; font-size: 15px; }
-.v4-pin[data-pin='asterism'] span { left: auto; right: 20px; }
 .v4-pin[data-pin='kikaru'] span { left: auto; right: 20px; }
+.v4-pin[data-pin='cyberpatriot'] span { left: auto; right: -14px; top: -38px; }
+.v4-far i { position: absolute; left: -17px; top: -14px; width: 34px; color: var(--blue); transform: rotate(var(--turn, 0deg)); }
+.v4-far svg { width: 100%; transition: transform 0.5s var(--cut); }
+.v4-far:hover svg, .v4-far:focus-visible svg { transform: translateY(-9px); }
+.v4 .v4-far span { left: 26px; }
+.v4-far small { font-size: 1em; font-weight: 400; color: var(--soft); }
+.v4-peak { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.2s linear; }
+.v4-peak span { position: absolute; left: 14px; top: -42px; white-space: nowrap; background: var(--paper); padding: 0 6px; font-weight: 500; font-size: 15px; }
+.v4-peak[data-high] span { left: 0; top: -44px; transform: translateX(-50%); }
+[data-ready] .v4-peak[data-here] { opacity: 1; transition: opacity 0.4s linear 2.2s; }
+[data-route] .v4-peak[data-here] { transition-delay: 3.6s; }
 [data-at='island'][data-ready] .v4-pin { opacity: 1; pointer-events: auto; transition: opacity 0.6s linear 2.1s; }
 [data-at='island'] .v4-pin::before { content: ''; position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; }
 .v4-pin:hover .v4-star, .v4-pin:focus-visible .v4-star { transform: scale(1.6) rotate(90deg); }
 .v4-pin:hover span { color: var(--blue); }
-[data-site] .v4-pin[data-here] { opacity: 1; transition: opacity 0.4s linear 1.9s; }
-[data-site] .v4-pin .v4-star, [data-site] .v4-pin-name { visibility: hidden; }
-[data-site] .v4-pin[data-here] .v4-pin-peak { visibility: visible; left: 12px; right: auto; top: -58px; }
-[data-open] .v4-pin.v4-pin { opacity: 0; transition-delay: 0s; }
 .v4-trace { transition: opacity 0.15s linear; font-weight: 560; font-size: 14px; color: var(--blue); padding: 14px 0 0 16px; font-variant-numeric: tabular-nums; }
 .v4-overhead span { position: absolute; left: 34px; top: -0.75em; font-weight: 600; color: var(--blue); white-space: nowrap; }
 [data-at='contact'] > .v4-overhead { opacity: 1; transition: opacity 0.4s linear 2s; }
@@ -143,33 +149,18 @@
 .v4-pause { width: 32px; height: 32px; display: grid; place-items: center; }
 .v4-pause svg { width: 14px; }
 
-/* ------------------------------------------------------------------ homes */
-.v4-chart { position: absolute; left: 66%; top: 50%; width: min(86svh, 62vw); aspect-ratio: 1; transform: translate(-50%, -50%); }
-.v4-chart svg { width: 100%; overflow: visible; }
-.v4-ring { fill: none; stroke: var(--ink); stroke-opacity: 0.2; stroke-width: 1; vector-effect: non-scaling-stroke; }
-.v4-ticks path { stroke: var(--ink); stroke-opacity: 0.55; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
-.v4-ticks { transform-origin: 0 0; }
-.v4-leg { fill: none; stroke: var(--ink); stroke-opacity: 0.35; stroke-width: 1; vector-effect: non-scaling-stroke; }
-.v4-leg[data-on] { stroke: var(--blue); stroke-opacity: 1; stroke-width: 2.5; animation: v4-ring 1s var(--swipe) backwards; }
-.v4-spot { fill: var(--ink); transition: fill 0.3s linear; }
-.v4-spot[data-on] { fill: var(--blue); }
-@keyframes v4-ring { from { transform: scale(0); } }
-[data-on] .v4-ring { animation: v4-ring 1.4s var(--cut) calc(0.9s + var(--i) * 0.12s) backwards; }
-[data-on] .v4-ticks { animation: v4-spin 1.8s var(--cut) 0.9s backwards; }
-@keyframes v4-spin { from { transform: scale(0.6) rotate(-120deg); opacity: 0; } }
-.v4-s-places .v4-spot { opacity: 0; }
-.v4-s-places[data-on] .v4-spot { opacity: 1; animation: v4-in 0.5s linear 1.5s backwards; }
-@keyframes v4-in { from { opacity: 0; } }
-.v4-s-places .v4-title { font-size: min(calc(46vw / 7), 20svh, 190px); }
-.v4-s-places .v4-title:not(:first-child) { --wait: 0s; }
-.v4-needle { position: absolute; inset: 0; transform: rotate(var(--b)); transition: transform 1.1s var(--swipe), opacity 0.3s linear; color: var(--blue); pointer-events: none; }
-.v4-needle svg { position: absolute; left: 50%; top: -1.6%; width: 5%; transform: translate(-50%, -50%); }
-.v4-needle[data-off] { opacity: 0; }
+/* ------------------------------------------------- from one map to another */
+.v4-route { position: absolute; left: 66%; top: 46%; pointer-events: none; color: var(--blue); }
+.v4-route i { position: absolute; width: clamp(90px, 11vw, 190px); transform: translate(-50%, -50%) rotate(var(--b)); }
+.v4-route svg { width: 100%; overflow: visible; animation: v4-cross 1.9s linear both; }
+.v4-route b { position: absolute; top: clamp(84px, 10vw, 172px); transform: translateX(-50%); white-space: nowrap; font-weight: 860; font-size: clamp(26px, 3vw, 50px); letter-spacing: -0.035em; font-variation-settings: 'SHRP' 100; color: var(--ink); animation: v4-pass 1.9s linear both; }
+@keyframes v4-cross { 0%, 14% { transform: translateY(260%); opacity: 0; animation-timing-function: var(--cut); } 24% { opacity: 1; } 52% { transform: none; animation-timing-function: cubic-bezier(0.7, 0, 0.9, 0.4); } 78% { opacity: 1; } 88%, 100% { transform: translateY(-300%); opacity: 0; } }
+@keyframes v4-pass { 0%, 26% { opacity: 0; } 36%, 66% { opacity: 1; } 76%, 100% { opacity: 0; } }
 
 /* ----------------------------------------------------------------- plates */
 .v4-plates { position: absolute; inset: 0; pointer-events: auto; color: #fff; --px: 0; --py: 0; }
-.v4-stop.v4-s-taste { transition: opacity 0s 0.9s, visibility 0s 0.9s; }
-.v4-stop.v4-s-taste[data-on] { transition: none; }
+.v4-stop.v4-s-likes { transition: opacity 0s 0.9s, visibility 0s 0.9s; }
+.v4-stop.v4-s-likes[data-on] { transition: none; }
 .v4-plates { clip-path: polygon(-120% 100%, 0% 0%, 0% 0%, -120% 100%); }
 .v4-plates { clip-path: polygon(100% 0, 220% 0, 100% 100%, 100% 100%); transition: clip-path 0.9s var(--swipe); }
 .v4-plates[data-on] { clip-path: polygon(0 0, 220% 0, 100% 100%, -120% 100%); }
@@ -247,9 +238,9 @@
   .v4-copy { right: var(--pad); bottom: calc(var(--pad) + 76px); }
   .v4-title { font-size: min(calc(128vw / var(--len)), 15svh); }
   .v4-p-stars ~ .v4-copy .v4-title { font-size: min(calc(104vw / var(--len)), 14svh); }
-  .v4-pin[data-pin='asterism'] span.v4-pin-name { right: auto; left: -12px; top: 14px; }
-  .v4-pin[data-pin='roots'] span.v4-pin-name { left: auto; right: -12px; top: 14px; }
-  .v4-s-places .v4-title { font-size: min(13.4vw, 13svh); }
+  .v4 .v4-far span { left: 50%; top: 22px; transform: translateX(-50%); }
+  .v4-far small { display: block; }
+  .v4-route { left: 50%; top: 32%; }
   .v4-line { max-width: 24em; min-height: 4.5em; }
   .v4-next { left: var(--pad); justify-content: space-between; }
   .v4-next i { width: 46px; }
@@ -257,7 +248,6 @@
   .v4-scale { width: 100%; }
   .v4-scale li { flex: 1; width: auto; }
   .v4-scale span { display: none; }
-  .v4-chart { left: 50%; top: 35%; width: min(84vw, 46svh); }
   .v4-shards { left: 50%; top: 34%; height: auto; width: 128vw; }
   .v4-words b { right: 50%; top: 33%; transform: translate(50%, -50%); font-size: min(45vw, 40svh); }
   .v4-words b:nth-child(3) { font-size: min(31vw, 40svh); }
@@ -269,11 +259,19 @@
   .v4-overhead span { font-size: 14px; }
 }
 @media (max-height: 620px) and (min-aspect-ratio: 9/10) {
+  .v4-peak[data-high] span { top: -30px; }
   .v4-title { font-size: min(calc(46vw / var(--len)), 22svh); }
   .v4-hello .v4-now { display: none; }
 }
 
+/* a phone held sideways */
+@media (max-height: 500px) and (min-aspect-ratio: 9/10) {
+  .v4-far small { display: none; }
+  .v4 .v4-far[data-pin='seattle'] span { left: auto; right: 26px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .v4-route { display: none; }
   .v4 *, .v4 *::before, .v4 *::after { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01s !important; transition-delay: 0s !important; }
   .v4-steps li i { animation: none !important; }
   .v4 .v4-words b, .v4 .v4-words b::before, .v4 .v4-words b::after { animation: none !important; }

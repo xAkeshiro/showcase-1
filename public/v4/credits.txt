@@ -1,6 +1,6 @@
 Data and fonts used on /v4
 
-Heights
+Heights of Oahu, Puget Sound, the Tokyo region and Northern California
   Terrain Tiles on AWS (Terrarium). The tiles draw on public data, including
   3DEP, GMTED2010 and SRTM courtesy of the U.S. Geological Survey, and ETOPO1
   from the U.S. National Oceanic and Atmospheric Administration.

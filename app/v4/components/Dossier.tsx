@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import type { Project } from '../../v3/lib/content';
+import type { Story } from '../lib/content';
 
-/** The full story of one project, over the map, beside its mark. */
-export function Dossier({ project: p, on, close }: { project: Project; on: boolean; close: () => void }) {
+/** The full story of one stop, over the map, beside its mark. */
+export function Dossier({ project: p, on, close }: { project: Story; on: boolean; close: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!on) return;
@@ -15,7 +15,7 @@ export function Dossier({ project: p, on, close }: { project: Project; on: boole
     <div className="v4-dossier" data-on={on || undefined} inert={!on}>
       <div className="v4-sheet" ref={ref} tabIndex={-1} role="dialog" aria-label={p.title}>
         <p className="v4-meta">
-          {p.kind}, {p.years}
+          {p.meta}
         </p>
         <p className="v4-lead">{p.lead}</p>
         <dl className="v4-facts">
@@ -32,7 +32,7 @@ export function Dossier({ project: p, on, close }: { project: Project; on: boole
             <p>{s.body}</p>
           </section>
         ))}
-        <p className="v4-made">Made with {p.stack.join(', ')}.</p>
+        <p className="v4-made">Made with {p.tools}.</p>
         {p.live && (
           <a className="v4-btn" href={p.live.href} target="_blank" rel="noreferrer">
             Visit {p.live.label}

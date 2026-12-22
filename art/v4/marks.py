@@ -1,11 +1,12 @@
 """
-The three modelled marks on /v4, made in Blender.
+The modelled marks on /v4, made in Blender.
 
     python3 marks.py <out.glb>      (needs the bpy module, tested with 5.2)
 
 k0 k1 k2      Eden's Kikaru K, traced from the original in its three pieces
 sh_*          the Platinum Safety member badge: rim, plate, wings, stars
-star          the four-point star used for Asterism
+n1a..n2b      the numerals 1 and 2, cut once at 45 degrees like the K
+panel         an event sign with a cut corner, black in front and blue behind
 Materials are only names (ink, blue, metal, plate, white); the page shades them.
 """
 import math, sys
@@ -101,18 +102,30 @@ for f in bm.faces:
 o = mesh('sh_stars', bm, ('blue',))
 for p in o.data.polygons: p.use_smooth = False
 
-# ---- four-point star, faceted front and back
-bm = bmesh.new()
-ring = []
-for i in range(8):
-    a = i * math.pi / 4; r = 1.0 if i % 2 == 0 else 0.26
-    ring.append(bm.verts.new((math.sin(a) * r, math.cos(a) * r, 0)))
-f, b = bm.verts.new((0, 0, 0.2)), bm.verts.new((0, 0, -0.2))
-for i in range(8):
-    bm.faces.new((ring[(i + 1) % 8], ring[i], f)); bm.faces.new((ring[i], ring[(i + 1) % 8], b))
-bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-o = mesh('star', bm, ('ink',))
-for p in o.data.polygons: p.use_smooth = False
+# ---- 1 and 2, on the K's rules: straight slabs, 45 degree corners, one cut
+G = 0.05
+NUM = {
+    'n1a': [(0, -0.5 + G), (0.5, G), (0.5, 1), (0.1, 1), (-0.4, 0.5), (-0.4, -0.05), (0, 0.35)],
+    'n1b': [(0, -1), (0.5, -1), (0.5, -G), (0, -0.5 - G)],
+    'n2a': [(0, 0.54), (0.19 - G, 0.54), (0.65 - G, 1), (0, 1)],
+    'n2b': [(0.65 + G, 1), (0.19 + G, 0.54), (0.84, 0.54), (0.84, 0.29), (0, -0.55), (0, -1), (1.3, -1), (1.3, -0.54), (0.71, -0.54), (1.3, 0.05), (1.3, 0.7), (1.0, 1)],
+}
+FACE = {'n1a': (1, -1), 'n1b': (-1, 1), 'n2a': (1, -1), 'n2b': (-1, 1)}
+for name, pts in NUM.items():
+    bm = slab(pts, -0.2, 0.2); bm.normal_update()
+    cx, cy = FACE[name]
+    # blue only where the cut went through: the slanted face nearest the cut line
+    line = 0.5 if name[1] == '1' else -0.35
+    for f in bm.faces:
+        c = f.calc_center_median(); q = f.normal
+        if abs(q.z) < 0.1 and q.x * cx + q.y * cy > 1.3 and abs(c.y - c.x + line) < 0.12: f.material_index = 1
+    mesh(name, bm, ('ink', 'blue'), bevel=0.018)
+
+# ---- an event sign
+bm = slab([(-0.33, -0.95), (0.33, -0.95), (0.33, 0.62), (0, 0.95), (-0.33, 0.95)], -0.035, 0.035); bm.normal_update()
+for f in bm.faces:
+    if f.normal.z < -0.5: f.material_index = 1
+mesh('panel', bm, ('ink', 'blue'), bevel=0.012, seg=2)
 
 # Blender is Z-up; these were drawn facing +Z, which is what the page wants
 bpy.ops.export_scene.gltf(filepath=sys.argv[1], export_format='GLB', export_yup=False, export_apply=True, export_normals=True, export_texcoords=False, export_materials='EXPORT', export_animations=False)

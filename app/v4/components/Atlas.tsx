@@ -1,26 +1,35 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { getProject, indexOf, site, stops, type StopId } from '../lib/content';
-import { heading } from '../world/shots';
+import { indexOf, site, stops, type StopId } from '../lib/content';
+import { course, maps, type LatLon } from '../lib/geo';
+import { heading, sites } from '../world/shots';
 import type { World } from '../world/world';
 import { Arrow, Star } from './glyphs';
 import { CopyEmail } from './CopyEmail';
 import { Dossier } from './Dossier';
-import { Homes } from './Homes';
 import { Plates } from './Plates';
 import { Title } from './Title';
 
 const LAST = stops.length - 1;
-const sites = stops.filter((s) => s.at);
-const TASTE = indexOf('taste');
+const LIKES = indexOf('likes');
+/** the other cities, as signposts off the coast of the island */
+const away = sites.filter((s) => s.map !== 'oahu').map((s) => ({ s, km: Math.round(course(maps.oahu.home, s.at!).km) }));
+const place: Record<string, string> = { seattle: 'Seattle', tokyo: 'Tokyo', 'art-code': 'Sacramento' };
+/** where each signpost stands, km east and north of the island: wide screens, tall screens */
+const posts: Record<string, [[number, number], [number, number]]> = {
+  seattle: [[28, 43], [9, 57]],
+  tokyo: [[-42, 21], [-23, 36]],
+  'art-code': [[30, 23], [31, 38]],
+};
+const homeOf = (i: number): LatLon | null => (stops[i].id === 'likes' ? null : maps[stops[i].map].home);
 const none = () => () => {};
 
 /** #kikaru is a stop, #kikaru/more is its story */
 function read(hash: string) {
   const [id, more] = hash.replace('#', '').split('/');
   const i = Math.max(indexOf(id), 0);
-  return { i, open: more === 'more' && !!getProject(stops[i].id) };
+  return { i, open: more === 'more' && !!stops[i].story };
 }
 
 export function Atlas() {
@@ -29,6 +38,7 @@ export function Atlas() {
   const [ready, setReady] = useState(false);
   const [flat, setFlat] = useState(false);
   const [zenith, setZenith] = useState('');
+  const [route, setRoute] = useState<{ key: number; km: number; bearing: number } | null>(null);
   const [plateTone, setPlateTone] = useState<'paper' | 'ink'>('ink');
   const canvas = useRef<HTMLCanvasElement>(null);
   const world = useRef<World | null>(null);
@@ -46,9 +56,15 @@ export function Atlas() {
     setOpen(more);
     const id = stops[i].id;
     const w = world.current;
-    if (id === 'taste') {
+    const a = homeOf(was.at), b = homeOf(i);
+    if (w && a && b && a !== b) {
+      const c = course(a, b);
+      setRoute((r) => ({ key: (r?.key ?? 0) + 1, km: Math.round(c.km), bearing: c.bearing }));
+    } else setRoute(null);
+    if (id === 'likes') {
       // the plates slide over the map, which then waits underneath
-      setTimeout(() => { if (now.current.at === TASTE) { w?.go(id, false, true); w?.sleep(true); } }, 900);
+      w?.go(id);
+      setTimeout(() => { if (now.current.at === LIKES) w?.sleep(true); }, 900);
     } else {
       w?.plate(false);
       w?.sleep(false);
@@ -88,11 +104,15 @@ export function Atlas() {
           },
         }, { still: matchMedia('(prefers-reduced-motion: reduce)').matches });
         world.current = w;
-        for (const s of sites) w.anchor(s.id, els.current.get(s.id) ?? null, ...s.at!);
+        const pin = (k: string) => els.current.get(k) ?? null;
+        for (const s of sites) {
+          if (s.map === 'oahu') w.anchor(s.id, pin(s.id), s.map, s.at);
+          else w.signpost(s.id, pin(s.id), s.at!, ...posts[s.id]);
+          w.anchor(`l-${s.id}`, pin(`l-${s.id}`), s.map, s.label!.at);
+        }
         w.zenithEl = overhead.current;
-        await w.load(stops[now.current.at].id);
-        if (now.current.open) w.go(stops[now.current.at].id, true);
-        if (now.current.at === TASTE) w.sleep(true);
+        await w.load(stops[now.current.at].id, now.current.open);
+        if (now.current.at === LIKES) w.sleep(true);
       } catch (e) {
         // no WebGL: a still picture of the island stands in, everything else works
         console.info('v4: showing the still map', e);
@@ -178,8 +198,8 @@ export function Atlas() {
 
   const stop = stops[at];
   const next = at === LAST ? stops[0] : stops[at + 1];
-  const project = getProject(stop.id);
-  const tone = open || (stop.id === 'taste' && plateTone === 'ink') ? 'ink' : 'paper';
+  const tone = open || (stop.id === 'likes' && plateTone === 'ink') ? 'ink' : 'paper';
+  const hold = (k: string) => (el: HTMLElement | null) => { if (el) els.current.set(k, el); else els.current.delete(k); };
   const link = (id: StopId) => ({
     href: `#${id}`,
     onClick: (e: React.MouseEvent) => { e.preventDefault(); show(indexOf(id)); },
@@ -190,6 +210,7 @@ export function Atlas() {
       className="v4-atlas"
       data-at={stop.id}
       data-site={!!stop.at || undefined}
+      data-route={!!route || undefined}
       data-open={open || undefined}
       data-ready={ready || undefined}
       data-flat={flat || undefined}
@@ -197,37 +218,53 @@ export function Atlas() {
       onPointerMove={(e) => world.current?.pointer(e.clientX, e.clientY, e.pointerType === 'mouse' && (e.target as Element) === canvas.current)}
       onPointerLeave={() => world.current?.leave()}
     >
-      <canvas ref={canvas} className="v4-map" aria-hidden="true" onClick={(e) => { if (world.current?.tap(e.clientX, e.clientY) && stop.id !== 'wavelet' && project && !open) show(at, true, 'push'); }} />
+      <canvas ref={canvas} className="v4-map" aria-hidden="true" onClick={(e) => { if (world.current?.tap(e.clientX, e.clientY) && stop.story && !open) show(at, true, 'push'); }} />
       <div className="v4-trace" ref={trace} aria-hidden="true"><b>0</b> m</div>
 
       {/* the names on the island, which are also the way in */}
       <div className="v4-pins">
-        {sites.map((s) => (
-          <a key={s.id} {...link(s.id)} className="v4-pin" data-pin={s.id} data-here={s.id === stop.id || undefined} tabIndex={at === 0 ? 0 : -1} ref={(el) => { if (el) els.current.set(s.id, el); else els.current.delete(s.id); }}>
+        {sites.filter((s) => s.map === 'oahu').map((s) => (
+          <a key={s.id} {...link(s.id)} className="v4-pin" data-pin={s.id} tabIndex={at === 0 ? 0 : -1} ref={hold(s.id)}>
             <Star />
-            <span className="v4-pin-name">{s.name}</span>
-            <span className="v4-pin-peak">{s.peak}</span>
+            <span>{s.name}</span>
           </a>
         ))}
+        {away.map(({ s, km }) => (
+          <a key={s.id} {...link(s.id)} className="v4-pin v4-far" data-pin={s.id} tabIndex={at === 0 ? 0 : -1} ref={hold(s.id)}>
+            <i><Arrow /></i>
+            <span>{place[s.id]} <small>{km.toLocaleString('en-US')} km</small></span>
+          </a>
+        ))}
+        {sites.map((s) => (
+          <span key={s.id} className="v4-peak" data-high={s.label!.high || undefined} data-here={(s.id === stop.id && !open) || undefined} ref={hold(`l-${s.id}`)} aria-hidden="true">
+            <span>{s.label!.text}</span>
+          </span>
+        ))}
       </div>
+      {route && (
+        <div key={route.key} className="v4-route" style={{ '--b': `${route.bearing}deg` } as React.CSSProperties} aria-hidden="true">
+          <i><Arrow /></i>
+          <b>{route.km.toLocaleString('en-US')} km</b>
+        </div>
+      )}
       <div className="v4-overhead" ref={overhead} aria-hidden="true"><span>{zenith}</span></div>
 
       {stops.map((s, i) => {
         const on = i === at;
-        const p = getProject(s.id);
         return (
           <section key={s.id} className={`v4-stop v4-s-${s.id}`} data-on={on || undefined} aria-label={s.name} inert={live && (!on || open)}>
-            {s.id === 'places' ? (
-              <Homes on={on} />
-            ) : s.id === 'taste' ? (
+            {s.id === 'likes' ? (
               <Plates on={on} world={world} tone={setPlateTone} />
             ) : (
               <div className="v4-copy">
                 <Title lines={s.title} as={i ? 'h2' : 'h1'} />
-                <p className="v4-line">{s.line}</p>
-                {p && (
+                <p className="v4-line">
+                  {s.tag && <b>{s.tag}</b>}
+                  {s.line}
+                </p>
+                {s.story && (
                   <button type="button" className="v4-btn" onClick={() => show(i, true, 'push')}>
-                    Open the project
+                    {s.story.open}
                   </button>
                 )}
                 {s.id === 'contact' && (
@@ -250,7 +287,7 @@ export function Atlas() {
         );
       })}
 
-      {project && <Dossier key={project.slug} project={project} on={open} close={() => show(at, false)} />}
+      {stop.story && <Dossier key={stop.id} project={stop.story} on={open} close={() => show(at, false)} />}
 
       <header className="v4-hud">
         <a {...link('island')} className="v4-brand" aria-label="Eden Redona, back to the island">
