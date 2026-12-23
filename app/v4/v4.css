@@ -122,6 +122,10 @@
 .v4-far svg { width: 100%; transition: transform 0.5s var(--cut); }
 .v4-far:hover svg, .v4-far:focus-visible svg { transform: translateY(-9px); }
 .v4 .v4-far span { left: 26px; }
+/* the city's landmark comes up behind its name */
+.v4-far em { position: absolute; left: 32px; bottom: 14px; width: 40px; height: 76px; overflow: hidden; color: var(--blue); pointer-events: none; }
+.v4 .v4-far em svg { width: auto; height: 100%; transform: translateY(102%); -webkit-mask: linear-gradient(135deg, #000 calc(50% - 0.8px), transparent 0 calc(50% + 0.8px), #000 0); mask: linear-gradient(135deg, #000 calc(50% - 0.8px), transparent 0 calc(50% + 0.8px), #000 0); }
+.v4 .v4-far:hover em svg, .v4 .v4-far:focus-visible em svg { transform: none; }
 .v4-far small { font-size: 1em; font-weight: 400; color: var(--soft); }
 .v4-peak { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.2s linear; }
 .v4-peak span { position: absolute; left: 14px; top: -42px; white-space: nowrap; background: var(--paper); padding: 0 6px; font-weight: 500; font-size: 15px; }
@@ -264,10 +268,11 @@
   .v4-hello .v4-now { display: none; }
 }
 
-/* a phone held sideways */
-@media (max-height: 500px) and (min-aspect-ratio: 9/10) {
+/* a phone held sideways, or a short window */
+@media (max-height: 620px) and (min-aspect-ratio: 9/10) {
   .v4-far small { display: none; }
   .v4 .v4-far[data-pin='seattle'] span { left: auto; right: 26px; }
+  .v4 .v4-far[data-pin='seattle'] em { left: auto; right: 30px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

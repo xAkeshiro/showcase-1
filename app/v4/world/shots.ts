@@ -13,6 +13,8 @@ export interface Shot {
   sx: number; sy: number;
   /** size of the mark and how high it floats, as a share of dist */
   size?: number; lift?: number;
+  /** height of the building that stands here, as a share of dist */
+  tower?: number;
   /** how far one can see, in lengths of dist */
   fog?: number;
   /** the ground that turns blue: middle and radius in km, when it is not the subject */
@@ -26,8 +28,8 @@ export const shots: Record<StopId, Shot> = {
   craft: { at: [21.5069, -158.1428], dist: 19, az: -128, pitch: 17, fov: 32, sx: 0.67, sy: 0.72, size: 0.088, lift: 0.17, tall: { sx: 0.5, sy: 0.5, dist: 27, size: 0.058, lift: 0.155 } },
   cyberpatriot: { at: [21.2829, -157.6865], dist: 10.5, az: 24, pitch: 24, fov: 32, sx: 0.67, sy: 0.72, size: 0.08, lift: 0.19, tall: { sx: 0.5, sy: 0.52, dist: 16, size: 0.054, lift: 0.16 } },
   kikaru: { at: [21.2597, -157.8118], dist: 11, az: -22, pitch: 17, fov: 32, sx: 0.67, sy: 0.7, size: 0.085, lift: 0.17, tall: { sx: 0.5, sy: 0.53, dist: 16, size: 0.058, lift: 0.155 } },
-  seattle: { at: [47.6062, -122.3321], dist: 62, az: -134, pitch: 13, fov: 32, sx: 0.6, sy: 0.72, size: 0.08, lift: 0.17, fog: 3.4, blue: { at: [46.8523, -121.7603], r: 26 }, tall: { az: -142, pitch: 11, sx: 0.31, sy: 0.53, dist: 92, size: 0.042, lift: 0.13 } },
-  tokyo: { at: [35.6895, 139.6917], dist: 62, az: 130, pitch: 17, fov: 32, sx: 0.61, sy: 0.72, size: 0.085, lift: 0.17, fog: 3.4, blue: { at: [35.3606, 138.7274], r: 24 }, tall: { az: 125, pitch: 11, sx: 0.33, sy: 0.53, dist: 92, size: 0.043, lift: 0.12 } },
+  seattle: { at: [47.6205, -122.3493], dist: 62, az: -134, pitch: 13, fov: 32, sx: 0.61, sy: 0.73, tower: 0.3, size: 0.08, lift: 0.17, fog: 3.4, blue: { at: [46.8523, -121.7603], r: 26 }, tall: { az: -142, pitch: 11, sx: 0.29, sy: 0.53, dist: 92, size: 0.042, lift: 0.13, tower: 0.205 } },
+  tokyo: { at: [35.6586, 139.7454], dist: 62, az: 98, pitch: 14, fov: 32, sx: 0.76, sy: 0.72, tower: 0.31, size: 0.085, lift: 0.17, fog: 3.4, blue: { at: [35.3606, 138.7274], r: 24 }, tall: { az: 101, pitch: 11, sx: 0.72, sy: 0.53, dist: 92, size: 0.043, lift: 0.12, tower: 0.215 } },
   'art-code': { at: [38.5816, -121.4944], dist: 62, az: -66, pitch: 14, fov: 32, sx: 0.66, sy: 0.74, size: 0.1, lift: 0.17, fog: 3.4, blue: { at: [38.78, -120.2], r: 40 }, tall: { az: -72, pitch: 11, sx: 0.46, sy: 0.5, dist: 92, size: 0.05, lift: 0.12 } },
   likes: { at: [21.3069, -157.8583], y: 1.6, dist: 6, az: 10, pitch: 4, fov: 46, sx: 0.6, sy: 0.6 },
   contact: { at: [21.3069, -157.8583], y: 40, dist: 39, az: 0, pitch: -89, fov: 64, sx: 0.64, sy: 0.46, tall: { sx: 0.5, sy: 0.33, fov: 76 } },

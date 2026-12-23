@@ -15,3 +15,19 @@ export function Star({ className = '' }: { className?: string }) {
     </svg>
   );
 }
+
+/** the two landmarks in one colour, for the signposts on the island */
+export function Needle() {
+  return (
+    <svg viewBox="0 0 48 108" aria-hidden="true" fill="currentColor">
+      <path d="M23.4 0h1.2l1.2 9h-3.6ZM20 10h8l2 4H18ZM8 22 17 15H31L40 22ZM3 24H45L42 28.5H6ZM11 30H37L30 36H18ZM16.5 37h4C20.5 62 18 74 11.5 108H6.5C13.5 74 16.5 62 16.5 37ZM31.5 37h-4C27.5 62 30 74 36.5 108h5C34.5 74 31.5 62 31.5 37ZM22.6 37h2.8v71h-2.8ZM9 86h30v3H9Z" />
+    </svg>
+  );
+}
+export function Tower() {
+  return (
+    <svg viewBox="0 0 60 108" aria-hidden="true" fill="currentColor" fillRule="evenodd">
+      <path d="M29.3 0h1.4l.8 25h-3ZM25 26h10v5H25ZM26.5 32h7l2.5 19h-12ZM30 35l2 5-2 5-2-5ZM20 52h20v7H20ZM22.5 60h15C40 78 47 94 57 108h-8C44 98 37 91 30 91S16 98 11 108H3C13 94 20 78 22.5 60ZM30 63l4.5 6-4.5 6-4.5-6ZM30 77l5.5 5-5.5 5-5.5-5Z" />
+    </svg>
+  );
+}

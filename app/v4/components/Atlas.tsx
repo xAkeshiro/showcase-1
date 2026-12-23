@@ -5,7 +5,7 @@ import { indexOf, site, stops, type StopId } from '../lib/content';
 import { course, maps, type LatLon } from '../lib/geo';
 import { heading, sites } from '../world/shots';
 import type { World } from '../world/world';
-import { Arrow, Star } from './glyphs';
+import { Arrow, Needle, Star, Tower } from './glyphs';
 import { CopyEmail } from './CopyEmail';
 import { Dossier } from './Dossier';
 import { Plates } from './Plates';
@@ -14,7 +14,7 @@ import { Title } from './Title';
 const LAST = stops.length - 1;
 const LIKES = indexOf('likes');
 /** the other cities, as signposts off the coast of the island */
-const away = sites.filter((s) => s.map !== 'oahu').map((s) => ({ s, km: Math.round(course(maps.oahu.home, s.at!).km) }));
+const away = sites.filter((s) => s.map !== 'oahu').map((s) => ({ s, km: Math.round(course(maps.oahu.home, maps[s.map].home).km) }));
 const place: Record<string, string> = { seattle: 'Seattle', tokyo: 'Tokyo', 'art-code': 'Sacramento' };
 /** where each signpost stands, km east and north of the island: wide screens, tall screens */
 const posts: Record<string, [[number, number], [number, number]]> = {
@@ -232,6 +232,7 @@ export function Atlas() {
         {away.map(({ s, km }) => (
           <a key={s.id} {...link(s.id)} className="v4-pin v4-far" data-pin={s.id} tabIndex={at === 0 ? 0 : -1} ref={hold(s.id)}>
             <i><Arrow /></i>
+            {s.id !== 'art-code' && <em>{s.id === 'tokyo' ? <Tower /> : <Needle />}</em>}
             <span>{place[s.id]} <small>{km.toLocaleString('en-US')} km</small></span>
           </a>
         ))}

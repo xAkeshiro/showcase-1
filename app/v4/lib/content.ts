@@ -106,7 +106,7 @@ export const stops: Stop[] = [
     tag: 'RAS International, 2023–2025',
     line: 'I moved here to work, and designed the signage, programs, decks and websites behind four trade associations’ events.',
     map: 'seattle',
-    at: [47.6062, -122.3321],
+    at: [47.6205, -122.3493], // the Space Needle
     label: { text: 'Mount Rainier', at: [46.8523, -121.7603], high: true },
     story: {
       title: 'RAS International',
@@ -133,7 +133,7 @@ export const stops: Stop[] = [
     tag: 'Platinum Safety, 2026',
     line: 'I worked from here for the first half of 2026, building Platinum Safety, a training and certification platform.',
     map: 'tokyo',
-    at: [35.6895, 139.6917],
+    at: [35.6586, 139.7454], // Tokyo Tower
     label: { text: 'Mount Fuji', at: [35.3606, 138.7274], high: true },
     story: {
       title: 'Platinum Safety',

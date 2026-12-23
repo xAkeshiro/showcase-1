@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { course, maps, toKm, type LatLon, type MapDef, type MapId } from '../lib/geo';
 import { mapOf, type SiteId, type StopId } from '../lib/content';
+import { loadLandmarks, type Landmark } from './landmarks';
 import { BLUE, INK, PAPER, loadMarks, studio, type Mark } from './marks';
 import { plateFrag, quadVert, starFrag, starVert, terrainFrag, terrainVert, veil } from './shaders';
 import { shots, sites, type Shot } from './shots';
@@ -38,8 +39,10 @@ export class World {
   private figures?: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>;
   private sky = new THREE.Group();
   private marks?: Record<SiteId, Mark>;
+  private landmarks: Partial<Record<SiteId, Landmark>> = {};
   private stems = new Map<SiteId, THREE.Mesh>();
   private grow: Record<string, number> = {};
+  private rise: Record<string, number> = {};
   private map: MapId = 'oahu';
   private grounds = new Map<MapId, Ground>();
   private coming = new Map<MapId, Promise<void>>();
@@ -100,8 +103,11 @@ export class World {
     this.last = performance.now();
     this.on.ready();
     this.wake();
-    const marks = await loadMarks();
+    // without the landmarks, the marks stand in for them
+    const [marks, landmarks] = await Promise.all([loadMarks(), loadLandmarks().catch(() => ({}))]);
     if (this.dead) return;
+    this.landmarks = landmarks;
+    for (const l of Object.values<Landmark>(landmarks)) { l.group.visible = false; this.scene.add(l.group); }
     this.marks = marks;
     for (const s of SITES) {
       const stem = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: BLUE }));
@@ -205,7 +211,7 @@ export class World {
     u.uDeep.value = home ? 16 : 2;
     u.uLow.value = home ? 0 : 1;
     u.uSite.value.w = 0; u.uPulseA.value = 0; this.pulse = 9;
-    for (const s of SITES) if (mapOf(s) !== id) this.grow[s] = 0;
+    for (const s of SITES) if (mapOf(s) !== id) this.grow[s] = this.rise[s] = 0;
     this.turnSky();
   }
 
@@ -351,6 +357,13 @@ export class World {
   leave() { this.ptr.over = false; this.ptr.tx = this.ptr.ty = 0.5; }
   /** a click on the canvas: true if it landed on the current mark */
   tap(x: number, y: number) {
+    const tower = this.landmarks[this.stop as SiteId];
+    if (tower && (this.rise[this.stop] ?? 0) > 0.6) {
+      const foot = this.v.copy(tower.group.position).project(this.cam), fx = (foot.x * 0.5 + 0.5) * this.w, fy = (0.5 - foot.y * 0.5) * this.h;
+      this.v.copy(tower.group.position); this.v.y += tower.group.scale.y; this.v.project(this.cam);
+      const ty = (0.5 - this.v.y * 0.5) * this.h, half = Math.max((fy - ty) * 0.14, 24);
+      return Math.abs(x - fx) < half && y > ty - 8 && y < fy + 12;
+    }
     const m = this.marks?.[this.stop as SiteId];
     if (!m || (this.grow[this.stop] ?? 0) < 0.6) return false;
     const s = this.shot(this.stop), r = m.group.scale.x * 2.1;
@@ -433,7 +446,11 @@ export class World {
   };
   /** with reduced motion one settled picture is enough */
   private renderStill() {
-    for (const s of SITES) this.grow[s] = s === this.stop && mapOf(s) === this.map ? 1 : 0;
+    for (const s of SITES) {
+      const here = s === this.stop && mapOf(s) === this.map, stands = !!this.landmarks[s] && !this.opened;
+      this.grow[s] = here && !stands ? 1 : 0;
+      this.rise[s] = here && stands ? 1 : 0;
+    }
     this.pulse = 9;
     this.render(0);
   }
@@ -548,7 +565,20 @@ export class World {
     let lit = 0;
     if (this.marks)
       for (const s of SITES) {
-        const here = s === this.stop && mapOf(s) === this.map && !this.trip && (!f || f.t > 0.52);
+        const there = s === this.stop && mapOf(s) === this.map && !this.trip, tower = this.landmarks[s];
+        if (tower) {
+          // the building stands here until its story is opened; then the mark takes its place
+          const r = (this.rise[s] = clamp((this.rise[s] ?? 0) + (there && !this.opened && (!f || f.t > 0.42) ? dt / 2 : -dt / 0.45)));
+          tower.group.visible = r > 0;
+          if (r) {
+            const [x, z] = toKm(this.map, shots[s].at), shot = this.shot(s);
+            tower.group.position.set(x, this.groundAt(x, z) - 0.02 * shot.dist * (1 - Math.min(r * 4, 1)), z);
+            tower.group.scale.setScalar(shot.dist * (shot.tower ?? 0.28));
+            tower.group.rotation.y = shot.az * D;
+            tower.update(this.t, r);
+          }
+        }
+        const here = there && (!tower || this.opened) && (!f || f.t > 0.52);
         const g = (this.grow[s] = clamp((this.grow[s] ?? 0) + (here ? dt / 1.5 : -dt / 0.4)));
         const { group } = this.marks[s], stem = this.stems.get(s)!;
         group.visible = stem.visible = g > 0;
