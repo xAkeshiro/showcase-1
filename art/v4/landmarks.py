@@ -1,12 +1,15 @@
 """
-Tokyo Tower and the Space Needle for /v4, made in Blender.
+Tokyo Tower, the Space Needle and Sacramento's Tower Bridge, for /v4, made in Blender.
 
     python3 landmarks.py <out.glb>      (needs the bpy module, tested with 5.2)
 
 Heights are the real ones in metres: Tokyo Tower 333, with decks at 150 and
-250; the Space Needle 184, with its saucer at 150 to 160. The lattice is
-thinned out and thickened so that it still reads at a few hundred pixels.
-Each is scaled to be one unit tall, stands on y = 0 and faces +Z.
+250; the Space Needle 184, with its saucer at 150 to 160. Tower Bridge has
+towers of 49 (160 ft), a lift span of 64 (209 ft) that goes up by 21, and
+through trusses of 51 and 59 beside it; its sides are drawn from descriptions.
+The lattice is thinned out and thickened so that it still reads at a few
+hundred pixels. The first two are scaled to be one unit tall, the bridge to be
+one unit long. All stand on y = 0 and face +Z.
 Normals are left out: the page shades them flat.
 """
 import math, sys
@@ -122,6 +125,47 @@ lathe([(3, 143.5, ''), (9, 147, 'plate'), (14.4, 150, 'plate'), (15, 150.6, 'pla
 for i in range(24):
     a = i * math.pi / 12; N.beam((math.cos(a) * 14, 151.5, math.sin(a) * 14), (math.cos(a) * 20.3, 156.6, math.sin(a) * 20.3), 0.7)
 N.done('space_needle', 184.4, 22)
+
+# ------------------------------------------------- Tower Bridge, Sacramento
+# two parts: what stands still, and the lift span
+ROAD, TOP, Z, L = 10.4, 20.6, 8.6, 225
+def block(M, x0, x1, y0, y1, z0, z1, m='ink'):
+    M.loft([[(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)] for y in (y0, y1)], m)
+def truss(M, x0, x1, panels):
+    """a Pratt through truss: posts upright, diagonals falling towards the middle"""
+    xs = [x0 + (x1 - x0) * i / panels for i in range(panels + 1)]
+    for z in (-Z, Z):
+        lo = [V((x, ROAD, z)) for x in xs]; hi = [V((x, TOP, z)) for x in xs]
+        M.beam(lo[0], lo[-1], 1.5, d=1.5); M.beam(hi[1], hi[-2], 1.4)
+        M.beam(lo[0], hi[1], 1.4); M.beam(lo[-1], hi[-2], 1.4)
+        for i in range(1, panels): M.beam(lo[i], hi[i], 0.95)
+        for i in range(1, panels - 1):
+            a, b = (hi[i], lo[i + 1]) if i < panels / 2 else (lo[i], hi[i + 1])
+            if panels % 2 and i == panels // 2: M.beam(lo[i], hi[i + 1], 0.8); M.beam(hi[i], lo[i + 1], 0.8)
+            else: M.beam(a, b, 0.8)
+    for x in xs[1:-1]: M.beam((x, TOP, -Z), (x, TOP, Z), 0.9)
+    block(M, x0, x1, ROAD - 1.2, ROAD - 0.3, -Z + 0.5, Z - 0.5, 'plate')
+def tower(M, s):
+    x0, x1 = sorted((s * 28.4, s * 37.8)); c = (x0 + x1) / 2
+    for z in (-1, 1):
+        a, b = sorted((z * 7.9, z * 11.3)); face = z * 11.3
+        block(M, x0, x1, 0, 44.4, a, b)
+        block(M, x0 + 0.9, x1 - 0.9, 44.4, 46.8, a + 0.5, b - 0.5)       # the capped top steps in twice
+        block(M, x0 + 2, x1 - 2, 46.8, 49, a + 1, b - 1, 'blue')
+        for k in (-1, 0, 1):                                             # upright ribs on the outside
+            block(M, c + k * 2.7 - 0.45, c + k * 2.7 + 0.45, 13, 42.5, *sorted((face, face + z * 0.45)), 'plate')
+    for y0, y1, i in ((19.5, 22.2, 1.2), (30.6, 32.6, 1.6), (38.6, 45.4, 0.7)): block(M, x0 + i, x1 - i, y0, y1, -8, 8)
+    for k in range(-3, 4): block(M, *sorted((s * 28.4 + s * 0.2, s * 28.4 + s * 0.7)), 39.2, 44.8, k * 2.1 - 0.4, k * 2.1 + 0.4, 'plate')
+    block(M, x0 - 1.4, x1 + 1.4, -1, 3.4, -13, 13, 'plate')
+    M.beam((s * 28.2, ROAD, -7.4), (s * 28.2, 44, -7.4), 0.35); M.beam((s * 28.2, ROAD, 7.4), (s * 28.2, 44, 7.4), 0.35)
+B = Model()
+tower(B, -1); tower(B, 1)
+truss(B, 37.8, 88.8, 6); truss(B, -96.8, -37.8, 7)
+for x0, x1 in ((88.8, 106), (-113, -96.8)): block(B, x0, x1, ROAD - 2.6, ROAD, -8.6, 8.6, 'plate')
+for x in (88.8, -96.8, 104, -111):
+    block(B, x - 1.2, x + 1.2, -1, ROAD - 1.2, -9, 9)
+B.done('bridge', L, 0)
+U = Model(); truss(U, -28, 28, 8); U.done('bridge_span', L, 0)
 
 bpy.ops.export_scene.gltf(filepath=sys.argv[1], export_format='GLB', export_yup=False, export_apply=True, export_normals=False, export_texcoords=False, export_materials='EXPORT', export_animations=False)
 print({o.name: len(o.data.polygons) for o in bpy.data.objects})

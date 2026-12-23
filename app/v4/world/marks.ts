@@ -40,7 +40,7 @@ export function studio(gl: THREE.WebGLRenderer) {
   return env;
 }
 
-export async function loadMarks(): Promise<Record<SiteId, Mark>> {
+export async function loadMarks(): Promise<Partial<Record<SiteId, Mark>>> {
   const { scene } = await new GLTFLoader().loadAsync('/v4/marks.glb');
   const mats: Record<string, THREE.Material> = {
     ink: new THREE.MeshStandardMaterial({ color: '#0a0b0e', roughness: 0.3, metalness: 0.1 }),
@@ -238,64 +238,7 @@ export async function loadMarks(): Promise<Record<SiteId, Mark>> {
     },
   };
 
-  // ---- 13 by 8 points: a grid by code, a star by hand, and back
-  const wv = new THREE.Group();
-  const N = 13 * 8, TILT = 0.62;
-  const field = new THREE.InstancedMesh(new THREE.SphereGeometry(0.062, 14, 10), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.32 }), N);
-  field.frustumCulled = false;
-  wv.add(field);
-  const ink = new THREE.Color('#0a0b0e'), blue = new THREE.Color(BLUE), mix = new THREE.Color(), m4 = new THREE.Matrix4(), hit = new THREE.Vector3();
-  for (let i = 0; i < N; i++) field.setColorAt(i, ink);
-  // the star's points, ring inside ring, stood upright against the tilt of the grid
-  const starAt: THREE.Vector3[] = [];
-  for (const [n, k] of [[44, 1], [32, 0.7], [18, 0.42], [9, 0.18], [1, 0]])
-    for (const p of path.getSpacedPoints(n).slice(0, n)) starAt.push(p.clone().multiplyScalar(k * 1.22).add(new THREE.Vector3(0, 0.22, 0)).applyAxisAngle(new THREE.Vector3(1, 0, 0), -TILT));
-  // each point of the grid takes the free place nearest its own direction
-  const order = Array.from({ length: N }, (_, i) => ({ i, a: Math.atan2(3.5 - Math.floor(i / 13), (i % 13) - 6) })).sort((p, q) => p.a - q.a);
-  const spot = starAt.map((p, j) => ({ j, a: Math.atan2(p.y, p.x) })).sort((p, q) => p.a - q.a);
-  const place: THREE.Vector3[] = [], core: number[] = [];
-  order.forEach((o, k) => { place[o.i] = starAt[spot[k].j]; core[o.i] = spot[k].j >= 94 ? 1 : 0; });
-  let since = 0, beat = 0;
-  const from = new THREE.Vector2(0, 0);
-  const artCode: Mark = {
-    group: wv,
-    foot: 0.5,
-    poke(p) {
-      from.set(p.x, p.z);
-      since = 0;
-      // stay a grid long enough to watch the wave cross it
-      if (beat % 11 > 3.5) beat = 0;
-    },
-    update(t, grow, dt) {
-      since += dt;
-      if (grow <= 0.02) beat = 0;
-      beat += dt;
-      const c = beat % 11, soft = (x: number) => { const k = Math.min(Math.max(x, 0), 1); return k * k * k * (k * (k * 6 - 15) + 10); };
-      if (since > 5.5) {
-        since = 0;
-        from.set(Math.sin(t * 1.7) * 1.4, Math.cos(t * 2.3) * 0.8);
-      }
-      for (let i = 0; i < N; i++) {
-        const x = ((i % 13) - 6) * 0.27, z = (Math.floor(i / 13) - 3.5) * 0.27;
-        const d = Math.hypot(x - from.x, z - from.y);
-        const w = d - since * 1.9;
-        const wave = Math.exp(-w * w * 7) * Math.exp(-since * 0.42);
-        const g = out(span(grow, 0.02 + d * 0.12, 0.5 + d * 0.12));
-        const late = (i % 13) * 0.035;
-        const made = soft((c - 4.6 - late) / 1.3) * (1 - soft((c - 9.2 - late) / 1.2));
-        hit.set(x, wave * 0.62 + (1 - g) * -1.2, z).lerp(place[i], made);
-        const s = g * (1 + wave * 0.9 * (1 - made));
-        m4.makeScale(s, s, s).setPosition(hit);
-        field.setMatrixAt(i, m4);
-        field.setColorAt(i, mix.copy(ink).lerp(blue, Math.min(Math.max(wave * 1.6, made * core[i]), 1)));
-      }
-      field.instanceMatrix.needsUpdate = true;
-      if (field.instanceColor) field.instanceColor.needsUpdate = true;
-      wv.rotation.set(TILT, 0.24 + Math.sin(t * 0.22) * 0.16, 0);
-    },
-  };
-
   // turned to the camera first, tilted after
-  for (const g of [k, sh, nu, pa, cr, wv]) g.rotation.order = 'YXZ';
-  return { craft, cyberpatriot, kikaru, seattle, tokyo: platinum, 'art-code': artCode };
+  for (const g of [k, sh, nu, pa, cr]) g.rotation.order = 'YXZ';
+  return { craft, cyberpatriot, kikaru, seattle, tokyo: platinum };
 }

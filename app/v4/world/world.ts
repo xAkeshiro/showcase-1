@@ -38,7 +38,7 @@ export class World {
   private stars?: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private figures?: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>;
   private sky = new THREE.Group();
-  private marks?: Record<SiteId, Mark>;
+  private marks?: Partial<Record<SiteId, Mark>>;
   private landmarks: Partial<Record<SiteId, Landmark>> = {};
   private stems = new Map<SiteId, THREE.Mesh>();
   private grow: Record<string, number> = {};
@@ -103,17 +103,19 @@ export class World {
     this.last = performance.now();
     this.on.ready();
     this.wake();
-    // without the landmarks, the marks stand in for them
+    // where a landmark is missing, its mark stands in for it
     const [marks, landmarks] = await Promise.all([loadMarks(), loadLandmarks().catch(() => ({}))]);
     if (this.dead) return;
     this.landmarks = landmarks;
     for (const l of Object.values<Landmark>(landmarks)) { l.group.visible = false; this.scene.add(l.group); }
     this.marks = marks;
     for (const s of SITES) {
+      const mark = marks[s];
+      if (!mark) continue;
       const stem = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: BLUE }));
       this.stems.set(s, stem);
-      marks[s].group.visible = stem.visible = false;
-      this.scene.add(marks[s].group, stem);
+      mark.group.visible = stem.visible = false;
+      this.scene.add(mark.group, stem);
     }
     if (this.still) this.wake();
     void this.rest();
@@ -355,10 +357,23 @@ export class World {
     this.ptr.tx = x / this.w; this.ptr.ty = y / this.h; this.ptr.over = over; this.moved = performance.now();
   }
   leave() { this.ptr.over = false; this.ptr.tx = this.ptr.ty = 0.5; }
+  /** the line of sight through a pixel, in the units of a group */
+  private rayInto(group: THREE.Object3D, x: number, y: number) {
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2((x / this.w) * 2 - 1, 1 - (y / this.h) * 2), this.cam);
+    return ray.ray.applyMatrix4(group.matrixWorld.clone().invert());
+  }
   /** a click on the canvas: true if it landed on the current mark */
   tap(x: number, y: number) {
     const tower = this.landmarks[this.stop as SiteId];
     if (tower && (this.rise[this.stop] ?? 0) > 0.6) {
+      if (tower.box) {
+        const ray = this.rayInto(tower.group, x, y), hit = new THREE.Vector3();
+        if (!ray.intersectBox(tower.box, hit)) return false;
+        tower.box.clampPoint(ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit) ?? hit, hit);
+        tower.poke?.(hit);
+        return true;
+      }
       const foot = this.v.copy(tower.group.position).project(this.cam), fx = (foot.x * 0.5 + 0.5) * this.w, fy = (0.5 - foot.y * 0.5) * this.h;
       this.v.copy(tower.group.position); this.v.y += tower.group.scale.y; this.v.project(this.cam);
       const ty = (0.5 - this.v.y * 0.5) * this.h, half = Math.max((fy - ty) * 0.14, 24);
@@ -372,11 +387,7 @@ export class World {
     const per = this.h / (2 * Math.tan((s.fov * D) / 2) * this.cam.position.distanceTo(m.group.position));
     if (Math.hypot(x - cx, y - cy) > r * per) return false;
     if (m.poke) {
-      const ray = new THREE.Raycaster();
-      ray.setFromCamera(new THREE.Vector2((x / this.w) * 2 - 1, 1 - (y / this.h) * 2), this.cam);
-      const inv = m.group.matrixWorld.clone().invert();
-      const local = ray.ray.clone().applyMatrix4(inv);
-      const hit = local.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+      const hit = this.rayInto(m.group, x, y).intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
       if (hit) m.poke(hit);
     }
     return true;
@@ -574,13 +585,15 @@ export class World {
             const [x, z] = toKm(this.map, shots[s].at), shot = this.shot(s);
             tower.group.position.set(x, this.groundAt(x, z) - 0.02 * shot.dist * (1 - Math.min(r * 4, 1)), z);
             tower.group.scale.setScalar(shot.dist * (shot.tower ?? 0.28));
-            tower.group.rotation.y = shot.az * D;
-            tower.update(this.t, r);
+            tower.group.rotation.y = (shot.az + tower.yaw) * D;
+            tower.update(this.t, r, this.still ? 0 : dt);
           }
         }
         const here = there && (!tower || this.opened) && (!f || f.t > 0.52);
         const g = (this.grow[s] = clamp((this.grow[s] ?? 0) + (here ? dt / 1.5 : -dt / 0.4)));
-        const { group } = this.marks[s], stem = this.stems.get(s)!;
+        const mark = this.marks[s], stem = this.stems.get(s);
+        if (!mark || !stem) continue;
+        const { group } = mark;
         group.visible = stem.visible = g > 0;
         if (!g) continue;
         const shot = this.shot(s), [x, z] = toKm(this.map, shots[s].at);
@@ -588,9 +601,9 @@ export class World {
         group.position.set(x, base + lift + Math.sin(this.t * 0.9) * size * 0.05, z);
         group.scale.setScalar(size * (here ? 1 : g));
         // the mark always faces the camera, then does its own turning
-        this.marks[s].update(this.t, here ? g : 1, this.still ? 0 : dt);
+        mark.update(this.t, here ? g : 1, this.still ? 0 : dt);
         group.rotation.y += Math.atan2(this.cam.position.x - x, this.cam.position.z - z);
-        const top = lift - size * (this.marks[s].foot ?? 1.25), long = top * smooth(0, 0.4, g), thin = shot.dist * 0.0011;
+        const top = lift - size * (mark.foot ?? 1.25), long = top * smooth(0, 0.4, g), thin = shot.dist * 0.0011;
         stem.position.set(x, base + long / 2, z);
         stem.scale.set(thin, Math.max(long, 1e-4), thin);
         lit = Math.max(lit, g);

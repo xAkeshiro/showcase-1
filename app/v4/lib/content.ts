@@ -159,9 +159,9 @@ export const stops: Stop[] = [
     name: 'Art & code',
     title: ['ART &', 'CODE'],
     tag: 'Sacramento, now',
-    line: 'Lately I’ve been experimenting with joining both sides of my work: the artist who designs it and the developer who builds it. Touch the field.',
+    line: 'Lately I’ve been experimenting with joining both sides of my work: the artist who designs it and the developer who builds it. Touch the river to raise the bridge.',
     map: 'sacramento',
-    at: [38.5816, -121.4944],
+    at: [38.5805, -121.5083], // the Tower Bridge
     label: { text: 'Sierra Nevada', at: [38.857, -119.9], high: true },
   },
   { id: 'likes', name: 'Likes', title: ['WHAT I LIKE'], line: '', map: 'oahu' },

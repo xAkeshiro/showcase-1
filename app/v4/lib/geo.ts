@@ -35,7 +35,7 @@ export const maps: Record<MapId, MapDef> = {
   oahu: { file: '/v4/oahu.webp', w: 2048, h: 1536, ox: 1112, oy: 716, km: 0.0711, z: 11, tx: 121, ty: 896, per: 256, home: [21.3069, -157.8583], ex: 1.9, top: 1220, step: 1.9 },
   seattle: city('/v4/seattle.webp', 161, 355, 7, [47.6062, -122.3321], 4, 4320),
   tokyo: city('/v4/tokyo.webp', 904, 400, 6, [35.6895, 139.6917], 4, 3660),
-  sacramento: city('/v4/sacramento.webp', 163, 389, 6, [38.5816, -121.4944], 6, 3200),
+  sacramento: city('/v4/sacramento.webp', 163, 389, 6, [38.5816, -121.4944], 2.8, 3200),
 };
 
 /** latitude and longitude to kilometres east and south of a map's middle */

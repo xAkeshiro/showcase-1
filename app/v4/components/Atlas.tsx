@@ -5,7 +5,7 @@ import { indexOf, site, stops, type StopId } from '../lib/content';
 import { course, maps, type LatLon } from '../lib/geo';
 import { heading, sites } from '../world/shots';
 import type { World } from '../world/world';
-import { Arrow, Needle, Star, Tower } from './glyphs';
+import { Arrow, Bridge, Needle, Star, Tower } from './glyphs';
 import { CopyEmail } from './CopyEmail';
 import { Dossier } from './Dossier';
 import { Plates } from './Plates';
@@ -232,7 +232,7 @@ export function Atlas() {
         {away.map(({ s, km }) => (
           <a key={s.id} {...link(s.id)} className="v4-pin v4-far" data-pin={s.id} tabIndex={at === 0 ? 0 : -1} ref={hold(s.id)}>
             <i><Arrow /></i>
-            {s.id !== 'art-code' && <em>{s.id === 'tokyo' ? <Tower /> : <Needle />}</em>}
+            <em>{s.id === 'tokyo' ? <Tower /> : s.id === 'seattle' ? <Needle /> : <Bridge />}</em>
             <span>{place[s.id]} <small>{km.toLocaleString('en-US')} km</small></span>
           </a>
         ))}

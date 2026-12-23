@@ -124,6 +124,7 @@
 .v4 .v4-far span { left: 26px; }
 /* the city's landmark comes up behind its name */
 .v4-far em { position: absolute; left: 32px; bottom: 14px; width: 40px; height: 76px; overflow: hidden; color: var(--blue); pointer-events: none; }
+.v4-far[data-pin='art-code'] em { width: 92px; height: 42px; }
 .v4 .v4-far em svg { width: auto; height: 100%; transform: translateY(102%); -webkit-mask: linear-gradient(135deg, #000 calc(50% - 0.8px), transparent 0 calc(50% + 0.8px), #000 0); mask: linear-gradient(135deg, #000 calc(50% - 0.8px), transparent 0 calc(50% + 0.8px), #000 0); }
 .v4 .v4-far:hover em svg, .v4 .v4-far:focus-visible em svg { transform: none; }
 .v4-far small { font-size: 1em; font-weight: 400; color: var(--soft); }
@@ -271,6 +272,7 @@
 /* a phone held sideways, or a short window */
 @media (max-height: 620px) and (min-aspect-ratio: 9/10) {
   .v4-far small { display: none; }
+  .v4-s-art-code .v4-line { max-width: 23em; }
   .v4 .v4-far[data-pin='seattle'] span { left: auto; right: 26px; }
   .v4 .v4-far[data-pin='seattle'] em { left: auto; right: 30px; }
 }
