@@ -13,7 +13,7 @@ export const site = {
   resume: 'https://kurosei.studio/Eden-Redona-Resume.pdf',
 } as const;
 
-export type FigId = 'oahu' | 'craft' | 'koko' | 'diamond' | 'seattle' | 'tokyo' | 'sacramento';
+export type FigId = 'oahu' | 'craft' | 'koko' | 'diamond' | 'seattle' | 'tokyo' | 'california';
 
 /** a heading is two lines: ink, then blue italic */
 export type Heading = [plain: string, italic: string];
@@ -36,7 +36,7 @@ export const hero = {
   heading: ['Part artist,', 'part developer.'] as Heading,
   body: 'I’m Eden Redona, a designer, 3D artist and developer from Oahu, Hawaii. This is my work, by the place I made it.',
   label: ['Fig. 1', 'Oahu, Hawaii'] as [string, string],
-  hint: 'Drag to turn. Touch the water.',
+  hint: 'Scroll to make things happen. Drag to turn.',
 };
 
 export const craft = {
@@ -69,7 +69,7 @@ export const kikaru: Place = {
   notes: [
     { title: 'The interface', body: 'Clean artwork grids and profile pages that keep the attention on the work.' },
     { title: 'The logo', body: 'A K cut into three pieces at 45 degrees. I drew it, then animated it.' },
-    { title: 'The community', body: 'Built around the app, and with artists in Korea and Japan who helped bring it into their languages.' },
+    { title: 'The community', body: 'Built around the app, with artists in Korea and Japan who helped bring it into their languages.' },
   ],
 };
 
@@ -105,13 +105,13 @@ export const tokyo: Place = {
 };
 
 export const screens = ['Plus', 'Dot', 'Line', 'Square'] as const;
-export const sacramento = {
-  id: 'sacramento',
-  nav: 'Sacramento',
+export const california = {
+  id: 'california',
+  nav: 'California',
   label: ['Fig. 7', 'Tower Bridge, Sierra Nevada'] as [string, string],
-  heading: ['Sacramento,', 'art meets code.'] as Heading,
+  heading: ['California,', 'art meets code.'] as Heading,
   when: 'Where I am now',
-  body: 'Lately I’ve been experimenting with joining both sides of my work: the artist who designs it and the developer who builds it. The drawings on this page are both. Pick what they’re printed with.',
+  body: 'Lately I’ve been experimenting with joining both sides of my work: the artist who designs it and the developer who builds it. These drawings are both. Pick what they’re printed with.',
   hint: 'Touch the river to raise the bridge.',
 };
 
@@ -126,14 +126,14 @@ export const hello = {
   id: 'hello',
   nav: 'Say hello',
   heading: ['Say hello.', 'What are you making?'] as Heading,
-  body: 'I’m in Sacramento now, and I’d like to hear about it.',
+  body: 'I’m in California now, and I’d like to hear about it.',
 };
 
-export const nav = [craft, kikaru, seattle, tokyo, sacramento].map((s) => ({ id: s.id, label: s.nav }));
+export const nav = [craft, kikaru, seattle, tokyo, california].map((s) => ({ id: s.id, label: s.nav }));
 
 const leg = (from: MapId, to: MapId, a: string, b: string) => ({ from: a, to: b, km: Math.round(course(maps[from].home, maps[to].home).km) });
 export const legs = {
   seattle: leg('oahu', 'seattle', 'Honolulu', 'Seattle'),
   tokyo: leg('seattle', 'tokyo', 'Seattle', 'Tokyo'),
-  sacramento: leg('tokyo', 'sacramento', 'Tokyo', 'Sacramento'),
+  california: leg('tokyo', 'sacramento', 'Tokyo', 'California'),
 };

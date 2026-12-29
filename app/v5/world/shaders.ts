@@ -147,57 +147,63 @@ export const printFrag = /* glsl */ `
   uniform sampler2D uTone, uCrisp;
   uniform vec2 uSize;              // of the picture, in pixels
   uniform vec2 uToneScale, uCrispScale;
-  uniform float uCell, uPx;        // distance between marks; one css pixel
+  uniform float uCell, uSeaCell, uPx;   // distance between marks, in the drawing and in the sea; one css pixel
   uniform vec4 uKinds;             // how much of each mark: plus, dot, line, square
-  uniform float uIn;               // 0..1, printed from the lower left to the upper right
+  uniform vec2 uWipe;              // printed so far, and wiped so far, both from lower left to upper right
+  uniform vec2 uSea;               // upper and lower edge of the sea, in screen heights
+  uniform float uScene;            // 1 when there is a drawing to print
   uniform vec3 uPtr;               // pixels, strength
-  uniform vec3 uInk;
-  uniform float uField;            // 1 = no scene, just a gradient from paper to ink
+  uniform vec3 uInk, uPaper;
   uniform float uT;
   out vec4 outColor;
 
-  float arrive(vec2 p) {
-    float d = (p.x / uSize.x + p.y / uSize.y) * 0.5;
-    return clamp(uIn * 1.7 - d * 0.7, 0.0, 1.0);
+  float sweep(float k, vec2 p) {
+    k = clamp(k * 1.7 - (p.x / uSize.x + p.y / uSize.y) * 0.35, 0.0, 1.0);
+    return k * k * (3.0 - 2.0 * k);
   }
-  float toneAt(vec2 p) {
-    float t;
-    if (uField > 0.5) {
-      float x = p.x / uSize.x, y = 1.0 - p.y / uSize.y;
-      t = y * 1.12 - 0.08 + 0.07 * sin(x * 5.0 + uT * 0.5) * sin(y * 3.1) + 0.045 * sin(x * 11.0 - uT * 0.35);
-    } else t = texture(uTone, p / uSize * uToneScale).r;
-    vec2 d = (p - uPtr.xy) / (uPx * 74.0);
-    t += uPtr.z * 0.42 * exp(-dot(d, d)) * (uField > 0.5 ? 1.0 : step(0.004, t));
-    float k = arrive(p);
-    return clamp(t, 0.0, 1.0) * k * k * (3.0 - 2.0 * k);
+  float arrive(vec2 p) { return sweep(uWipe.x, p) * (1.0 - sweep(uWipe.y, p)); }
+  float swell(vec2 p) { vec2 d = (p - uPtr.xy) / (uPx * 74.0); return uPtr.z * exp(-dot(d, d)); }
+  float toneAt(vec2 p, bool deep) {
+    if (deep) {
+      float x = p.x / uSize.x, y = p.y / uSize.y + 0.04 * sin(x * 5.0 + uT * 0.5) + 0.025 * sin(x * 11.0 - uT * 0.35);
+      float t = min((uSea.x - y) / 0.42, (y - uSea.y) / 0.42);
+      return clamp(t + step(0.0, t) * swell(p) * 0.3, 0.0, 1.0);
+    }
+    float t = texture(uTone, p / uSize * uToneScale).r;
+    return clamp(t + swell(p) * 0.42 * step(0.004, t), 0.0, 1.0) * arrive(p);
   }
   float inside(float d) { return clamp(0.5 - d, 0.0, 1.0); }   // d in pixels
   // two square lattices, one in the gaps of the other
-  float marks(vec2 p, vec4 kind) {
+  float marks(vec2 p, float cell, bool deep) {
     float ink = 0.0;
     for (int i = 0; i < 2; i++) {
-      vec2 o = vec2(float(i) * 0.5), c = (floor(p / uCell - o) + 0.5 + o) * uCell;
-      float t = toneAt(c);
+      vec2 o = vec2(float(i) * 0.5), c = (floor(p / cell - o) + 0.5 + o) * cell;
+      float t = toneAt(c, deep);
       if (t < 0.012) continue;
       vec2 q = abs(p - c);
-      if (kind.x > 0.0) {
+      if (uKinds.x > 0.0) {
         // a plus grows until its arms meet the next ones; what is left are squares
-        float a = uCell * 0.76 * pow(t, 0.62) * kind.x, b = a / 3.0;
+        float a = cell * 0.76 * pow(t, 0.62) * uKinds.x, b = a / 3.0;
         ink = max(ink, inside(min(max(q.x - a, q.y - b), max(q.x - b, q.y - a))));
       }
-      if (kind.y > 0.0) ink = max(ink, inside(length(q) - uCell * 0.54 * sqrt(t) * kind.y));
-      if (kind.w > 0.0) ink = max(ink, inside(max(q.x, q.y) - uCell * 0.5 * sqrt(t) * kind.w));
+      if (uKinds.y > 0.0) ink = max(ink, inside(length(q) - cell * 0.54 * sqrt(t) * uKinds.y));
+      if (uKinds.w > 0.0) ink = max(ink, inside(max(q.x, q.y) - cell * 0.5 * sqrt(t) * uKinds.w));
     }
-    if (kind.z > 0.0) {
-      float g = uCell * 0.62, y = (floor(p.y / g) + 0.5) * g;
-      ink = max(ink, inside(abs(p.y - y) - g * 0.52 * toneAt(vec2(p.x, y)) * kind.z) * step(0.012, toneAt(vec2(p.x, y))));
+    if (uKinds.z > 0.0) {
+      float g = cell * 0.62, y = (floor(p.y / g) + 0.5) * g, t = toneAt(vec2(p.x, y), deep);
+      ink = max(ink, inside(abs(p.y - y) - g * 0.52 * t * uKinds.z) * step(0.012, t));
     }
     return ink;
   }
   void main() {
     vec2 p = gl_FragCoord.xy;
-    vec4 c = uField > 0.5 ? vec4(0.0, 1.0, 0.0, 1.0) : texture(uCrisp, p / uSize * uCrispScale);
-    float ink = max(marks(p, uKinds) * c.g, c.r * smoothstep(0.25, 0.7, arrive(p)));
-    outColor = vec4(uInk * ink, ink);
+    float ink = 0.0;
+    if (uScene > 0.5) {
+      vec4 c = texture(uCrisp, p / uSize * uCrispScale);
+      if (c.g > 0.0) ink = marks(p, uCell, false) * c.g;
+      ink = max(ink, c.r * smoothstep(0.25, 0.7, arrive(p)));
+    }
+    if (uSea.x > -1.0) ink = max(ink, marks(p, uSeaCell, true));
+    outColor = vec4(mix(uPaper, uInk, ink), 1.0);
   }
 `;

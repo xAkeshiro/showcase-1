@@ -4,7 +4,7 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { flatFrag, solidFrag, solidVert } from './shaders';
-import { LINES, light, pass } from './press';
+import { LINES, light, pass } from './stage';
 
 type Pt = [number, number];
 export type Uniform<T> = { value: T };
@@ -36,6 +36,8 @@ export function lines(points: number[], width: number) {
   l.userData.width = width;
   return l;
 }
+/** show only the first part of a set of lines, 0 to 1 */
+export const reveal = (l: THREE.Object3D, k: number) => { const g = (l as LineSegments2).geometry as THREE.InstancedBufferGeometry; g.instanceCount = Math.round(g.attributes.instanceStart.count * Math.min(Math.max(k, 0), 1)); };
 /** line widths are in device pixels, so they follow the size of the picture */
 export function rule(root: THREE.Object3D, w: number, h: number, dpr: number) {
   root.traverse((o) => {
