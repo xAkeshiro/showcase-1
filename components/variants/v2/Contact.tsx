@@ -192,6 +192,12 @@ export function VariantContact() {
             >
               V4 A MAP OF HOME →
             </Link>
+            <Link
+              href="/v5"
+              className="font-mono text-[9px] text-[#767676] hover:text-black tracking-wider transition-colors"
+            >
+              V5 PRINTED PLACES →
+            </Link>
           </div>
         </div>
 
