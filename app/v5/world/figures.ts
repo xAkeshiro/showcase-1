@@ -25,9 +25,11 @@ interface DiskSpec {
   sea?: number; full?: number;
   /** camera height in degrees, half the width it must hold, and how far up it looks */
   tilt?: number; hold?: [w: number, h: number]; lift?: number;
-  /** degrees it turns while its scene is scrolled, and how much closer one gets */
-  turn?: number; near?: number;
+  /** how much closer one gets while its scene is scrolled */
+  near?: number;
 }
+/** everything turns by itself: degrees a second, and how far before its best side it starts */
+const SPIN = 10, EARLY = 34;
 /** fit a box of the canvas around the middle of a camera's view */
 function frame(cam: THREE.OrthographicCamera, v: View, hold: [number, number], near = 1) {
   const k = Math.min(v.bw / (2 * hold[0]), v.bh / (2 * hold[1])) * near;
@@ -86,7 +88,7 @@ async function disk(s: DiskSpec) {
   };
 
   const tilt = (s.tilt ?? 33) * D, hold = s.hold ?? [1.2, 0.98], cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
-  let lean = 0, leanTo = 0, spin = 0, speed = 0, next = 0, look: View | null = null, near = 0;
+  let lean = 0, leanTo = 0, spin = -EARLY, speed = 0, next = 0, look: View | null = null, near = 0;
   const waveAt = (x: number, z: number, strength = 1) => { wave.value[next].set(x, z, 0, strength); next = (next + 1) % 4; };
   const ray = new THREE.Raycaster();
   /** where a click meets the plane of the sea, in disk units */
@@ -102,12 +104,13 @@ async function disk(s: DiskSpec) {
       px.value = v.dpr * 1.05;
       rule(scene, v.w, v.h, v.dpr);
     },
-    update(t, dt, still, q) {
+    enter() { spin = -EARLY; speed = 0; },
+    update(_t, dt, still, q) {
       const z = 1 + ((s.near ?? 1.12) - 1) * smooth(q) * (look && look.w < 700 ? 0.25 : 1);
       if (look && z !== near) { near = z; frame(cam, look, hold, z); }
       lean += (leanTo - lean) * (1 - Math.exp(-dt * 3));
-      spin += speed * dt; speed *= Math.exp(-dt * 4);
-      turn.rotation.y = (s.look + (q - 0.5) * (s.turn ?? 64) + (still ? 0 : Math.sin(t * 0.3) * 3) + lean * 5 + spin) * D;
+      spin = still ? 0 : spin + (SPIN + speed) * dt; speed *= Math.exp(-dt * 4);
+      turn.rotation.y = (s.look + lean * 5 + spin) * D;
       const y = s.lift ?? 0.1;
       cam.position.set(0, y + Math.sin(tilt) * 10, Math.cos(tilt) * 10);
       cam.lookAt(0, y, 0);
@@ -142,7 +145,7 @@ function stand(d: Disk, o: THREE.Object3D, p: LatLon, scale: number, yaw = 0) {
 }
 
 async function oahu() {
-  const d = await disk({ map: 'oahu', mid: [21.475, -157.97], r: 40, ex: 3.4, step: 60, look: 72, sea: 0.66, full: 4200, tilt: 43, hold: [1.24, 1.0], lift: 0.02, turn: 80, near: 1.3 });
+  const d = await disk({ map: 'oahu', mid: [21.475, -157.97], r: 40, ex: 3.4, step: 60, look: 58, sea: 0.66, full: 4200, tilt: 43, hold: [1.24, 1.0], lift: 0.02, near: 1.3 });
   // bits of the drawing come loose at the rim, and drift back
   const N = 60, bits = new THREE.InstancedMesh(plusShape(), solid(), N), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
   bits.frustumCulled = false;
@@ -194,12 +197,13 @@ async function diamond() {
   const g = new THREE.Group(), mat = solid({ mid: 1 });
   const ks = K.map((p) => { const o = slab(p, 0.44, mat, 1.8); g.add(o); return o; });
   const way = [[1, 1], [-1, -1], [1, -1]] as const;
+  let face = -0.9;
   const holder = new THREE.Group();
   holder.add(g);
   stand(d, holder, [21.2597, -157.8118], 0.44, 0);
   const stem = lines([0, 0, 0, 0, 1, 0], 1.8);
   holder.add(stem);
-  return also(d, (t, _, still, q) => {
+  return also(d, (t, dt, still, q) => {
     // the pieces come in along the cuts; later the cuts open and shut once
     const c = (q - 0.66) / 0.24, open = c > 0 && c < 1 ? Math.pow(Math.sin(Math.PI * c), 2) : 0;
     g.position.y = 1.85 + (still ? 0 : Math.sin(t * 0.9) * 0.05);
@@ -210,7 +214,9 @@ async function diamond() {
       const f = (1 - k) * 2.6 + open * [0.34, 0.1, 0.34][i];
       o.position.set(way[i][0] * f, way[i][1] * f, 0);
     });
-    g.rotation.y = -0.75 + q * 0.7;
+    // on top of the turning ground, a slow turn of its own
+    face = still ? -0.4 : q < 0.1 ? -0.9 : face + dt * 0.24;
+    g.rotation.y = face;
   });
 }
 
@@ -288,11 +294,11 @@ async function craft(): Promise<Picture> {
   button.position.set(0.43, -0.42, 0); title.position.set(0.59, 0.54, 0);
   ui.add(wire, button, title);
   scene.add(whole, ui, ...pens);
-  let leanTo = 0, lean = 0, look: View | null = null;
+  let leanTo = 0, lean = 0, turn = 0, look: View | null = null;
   return {
     scene, camera: cam,
     view(v) { look = v; frame(cam, look, [1.46, 1.3]); rule(scene, v.w, v.h, v.dpr); },
-    update(t, dt, still, q) {
+    update(_t, dt, still, q) {
       lean += (leanTo - lean) * (1 - Math.exp(-dt * 4));
       const drawn = clamp((q - 0.04) / 0.16), a = 1 - smooth((q - 0.34) / 0.07), b = smooth((q - 0.36) / 0.1) - smooth((q - 0.63) / 0.08), c = smooth((q - 0.65) / 0.1);
       light.value.set(-0.66, 0.62, 0.42).normalize();
@@ -304,7 +310,9 @@ async function craft(): Promise<Picture> {
       model.visible = c > 0.02; flat.visible = !model.visible;
       model.scale.z = Math.max(c, 0.02);
       outline.visible = c < 0.5;
-      whole.rotation.set(c * 0.28, c * (-1 + ((q - 0.65) / 0.35) * 2.5 + lean * 0.35 + (still ? 0 : Math.sin(t * 0.5) * 0.08)), 0);
+      // once it is a model it turns by itself; on the way back it unwinds to face you
+      if (still) turn = 0.6; else if (c < 0.02) turn = -0.5; else if (c > 0.999) { turn += dt * 0.6; if (turn > Math.PI) turn -= Math.PI * 2; }
+      whole.rotation.set(c * 0.28, c * (turn + lean * 0.35), 0);
       ui.visible = b > 0.01;
       reveal(wire, b * 1.05);
       title.scale.x = button.scale.x = Math.max(smooth((b - 0.5) * 2), 0.001);

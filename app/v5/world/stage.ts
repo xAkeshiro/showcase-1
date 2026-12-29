@@ -21,6 +21,8 @@ export interface Picture {
   point?(x: number, y: number): void;
   tap?(x: number, y: number): void;
   drag?(dx: number): void;
+  /** it comes on: start turning from its best side */
+  enter?(): void;
 }
 const clamp = (x: number, a = 0, b = 1) => Math.min(Math.max(x, a), b);
 
@@ -38,7 +40,7 @@ export class Stage {
   private v: View = { w: 1, h: 1, dpr: 1, cx: 0, cy: 0, bw: 1, bh: 1 };
   private kinds = new THREE.Vector4(1, 0, 0, 0); private want = 0; private swap = 1;
   private ptr = new THREE.Vector3(); private over = false;
-  private now: Picture | null = null;
+  private now: Picture | null = null; private shown: Picture | null = null;
   private t = 0; private slow = 0; private cap = 3.4e6; private dead = false;
 
   constructor(private canvas: HTMLCanvasElement, private still: boolean, private ready: () => void) {
@@ -111,6 +113,8 @@ export class Stage {
       wipe.set(Math.min(come, g), Math.max(leave, veil));
     }
     const drawn = pic && wipe.x > 0 && wipe.y < 1;
+    if (!drawn) this.shown = null;
+    else if (pic !== this.shown) { this.shown = pic; pic?.enter?.(); }
     if (pic && drawn) {
       pic.update(this.t, dt, this.still, k);
       const go = (rt: THREE.WebGLRenderTarget, n: number) => {

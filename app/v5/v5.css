@@ -216,6 +216,8 @@ html:has(.v5) { background: #f7f6f2; scroll-behavior: auto; }
   .v5 { font-size: 15.5px; line-height: 1.5; }
   .v5-h { font-size: min(5vw, 54px); }
   .v5-copy { gap: 13px; }
+  .v5-hint { display: none; }
+  .v5-hint + .v5-tabs { margin-top: auto; }
   .v5-notes dt { padding: 6px 0; }
   .v5-notes dd span { min-height: calc(3em + 8px); padding-bottom: 8px; }
 }
