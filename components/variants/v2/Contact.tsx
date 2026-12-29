@@ -198,6 +198,12 @@ export function VariantContact() {
             >
               V5 PRINTED PLACES →
             </Link>
+            <Link
+              href="/v6"
+              className="font-mono text-[9px] text-[#767676] hover:text-black tracking-wider transition-colors"
+            >
+              V6 ONE LONG FLIGHT →
+            </Link>
           </div>
         </div>
 
