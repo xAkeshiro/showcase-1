@@ -1,15 +1,9 @@
-Data and fonts used on /v6
+Fonts used on /v6, both under the SIL Open Font License 1.1
+(https://openfontlicense.org)
 
-Heights of Oahu, Puget Sound, the Tokyo region and Northern California
-  Terrain Tiles on AWS (Terrarium). The tiles draw on public data, including
-  3DEP, GMTED2010 and SRTM courtesy of the U.S. Geological Survey, and ETOPO1
-  from the U.S. National Oceanic and Atmospheric Administration.
-  https://registry.opendata.aws/terrain-tiles/
+  Instrument Serif  Copyright 2022 The Instrument Serif Project Authors
+                    (https://github.com/Instrument/instrument-serif)
+  Instrument Sans   Copyright 2022 The Instrument Sans Project Authors
+                    (https://github.com/Instrument/instrument-sans)
 
-Shoreline
-  (c) OpenStreetMap contributors, Open Database License 1.0.
-  https://www.openstreetmap.org/copyright
-
-Fonts, all under the SIL Open Font License 1.1 (https://openfontlicense.org),
-subset to the characters used
-  Geologica, Instrument Serif, IBM Plex Mono
+Everything that is drawn on the page is original.
