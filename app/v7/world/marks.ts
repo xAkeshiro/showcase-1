@@ -1,5 +1,5 @@
 /**
- * Draws ten thousand marks and the thin lines round what they make, straight in
+ * Draws the marks and the thin lines round what they make, straight in
  * WebGL2. Everything is in css pixels, y down. A mark that has somewhere to be
  * goes there the way the K is cut: first at 45 degrees, then straight.
  */
@@ -39,10 +39,10 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 float value(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 float puffs(vec2 p) { return value(p) * 0.52 + value(p * 2.1 + 3.7) * 0.29 + value(p * 4.3 + 9.1) * 0.19; }
 
-uniform vec2 uRipple;             // the crowd moves, 0 or 1 for each form
+uniform float uWay;               // how far along the way one is, from -1 to 1
 uniform bool uSolid;              // first the marks are laid down as one surface, so they hide what is behind them
 struct Mark { vec3 at; float size, alpha, blue, cover, spin, fat, cell; };
-Mark mark(int form, mat3 r, vec4 at, float sky, vec3 clear, float ripple, float g) {
+Mark mark(int form, mat3 r, vec4 at, float sky, vec3 clear, float g) {
   bool paper = g > 1.5;
   ivec3 t = ivec3(gl_VertexID % ${SIDE}, gl_VertexID / ${SIDE}, form);
   vec4 a = texelFetch(uPos, t, 0), n = texelFetch(uNor, t, 0);
@@ -59,11 +59,16 @@ Mark mark(int form, mat3 r, vec4 at, float sky, vec3 clear, float ripple, float 
     m.alpha = lone ? mix(paper ? 0.2 : 0.24, 0.18 + 0.6 * cloud, sky) : 0.0; m.blue = 0.0;
     for (int i = 0; i < 2; i++) { vec4 b = uWords[i]; vec2 o = max(max(b.xy - m.at.xy, m.at.xy - b.zw), 0.0); m.alpha *= smoothstep(4.0, 110.0, length(o)); }
     m.alpha *= smoothstep(46.0, 130.0, m.at.y);
-    if (clear.x > 0.0) { vec2 e = abs(m.at.xy - at.xy) / clear.xy; m.alpha *= smoothstep(0.86, 1.3, pow(pow(e.x, clear.z) + pow(e.y, clear.z), 1.0 / clear.z)); }
+    if (clear.y > 0.0) { vec2 e = abs(m.at.xy - at.xy) / clear.xy; m.alpha *= smoothstep(0.86, 1.3, pow(pow(e.x, clear.z) + pow(e.y, clear.z), 1.0 / clear.z)); }
     float near = exp(-dot(m.at.xy - uHand.xy, m.at.xy - uHand.xy) / 9000.0) * uHand.z;
     m.size *= 1.0 + near * 0.9; m.alpha = min(m.alpha * (1.0 + near * 1.6), 1.0);
   } else {
-    if (ripple > 0.0) { float l = length(a.xy), w = l * 11.0 - uTime * 1.7; a.z += sin(w) * 0.035 * ripple; n.xyz = normalize(vec3(-a.xy / (l + 0.01) * cos(w) * 0.55 * ripple, 1.0)); }
+    if (n.w > 7.5) {
+      // the way: bold behind, faint ahead
+      float past = smoothstep(uWay + 0.004, uWay - 0.004, n.x);
+      m.at = stand(a.xyz, r, at); m.size = at.z * at.w * a.w * mix(0.62, 1.15, past); m.alpha = mix(0.42, 1.0, past); m.cover = 0.0; m.blue = 0.0;
+      return m;
+    }
     if (n.w > 6.5) {
       // bits of the drawing come loose at the rim, and drift off
       float life = fract(uTime * 0.03 + n.y), far = 1.0 - pow(1.0 - life, 3.0);
@@ -81,7 +86,7 @@ Mark mark(int form, mat3 r, vec4 at, float sky, vec3 clear, float ripple, float 
     // white marks on a dark ground are light, so more of them is brighter; ink on paper is shadow
     if (n.w < 1.5) size = a.w * (paper ? mix(n.w > 0.5 ? 1.16 : 0.62, 1.3, smoothstep(0.3, 0.95, 1.0 - light)) : mix(0.2, 1.06, light * light * (1.6 - 0.6 * light)));
     else if (n.w < 3.5) size = paper ? 0.14 + 1.3 * a.w : 0.24 + 0.5 * a.w;
-    else if (n.w < 4.5) { float d = dot(f, normalize(vec3(-0.74, 0.36, 0.57))); size = paper ? 0.13 + 0.86 * smoothstep(0.7, -0.1, d) : 0.16 + 0.85 * smoothstep(0.62, 0.98, d); }
+    else if (n.w < 4.5) { float d = dot(f, normalize(vec3(-0.74, 0.36, 0.57))); size = paper ? 0.13 + 0.82 * smoothstep(0.68, -0.15, d) : 0.16 + 0.85 * smoothstep(0.62, 0.98, d); }
     else if (n.w < 5.5) size = a.w * (paper ? 1.24 : 0.8);
     else size = a.w * (paper ? mix(0.4, 1.15, smoothstep(0.2, 0.7, 1.0 - light)) : mix(0.22, 0.95, light * light));
     m.size = full * size * smoothstep(0.0, 0.16, f.z) * (1.0 + m.at.z * 0.12);
@@ -94,7 +99,7 @@ Mark mark(int form, mat3 r, vec4 at, float sky, vec3 clear, float ripple, float 
   return m;
 }
 void main() {
-  Mark a = mark(uForm.x, uTurnA, uAtA, uSky.x, uClearA, uRipple.x, uWipe.y), b = mark(uForm.y, uTurnB, uAtB, uSky.y, uClearB, uRipple.y, uWipe.z);
+  Mark a = mark(uForm.x, uTurnA, uAtA, uSky.x, uClearA, uWipe.y), b = mark(uForm.y, uTurnB, uAtB, uSky.y, uClearB, uWipe.z);
   // the change crosses the screen along the cut
   float turnUp = (a.at.x + a.at.y) / (uView.x + uView.y), rise = 0.9;
   float t = clamp(uT * (1.0 + rise) - turnUp * rise, 0.0, 1.0); t = t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
@@ -161,6 +166,7 @@ export interface Frame {
   a: FormId; b: FormId; t: number; // between two forms
   at: (id: FormId, second: boolean) => Spot;
   words: [number, number, number, number][];
+  way: number; // how far along the way one is, from -1 to 1
 }
 const clamp = (x: number, a = 0, b = 1) => Math.min(Math.max(x, a), b);
 const smooth = (x: number) => { const k = clamp(x); return k * k * (3 - 2 * k); };
@@ -204,8 +210,8 @@ export class Marks {
     const have = this.forms.get(id);
     if (have) return have;
     const { gl } = this, f = build(id);
-    // a place whose file is still on its way: the plain crowd holds it for now
-    if (!f) return this.form('crowd');
+    // a place whose file is still on its way: the plain grid holds it for now
+    if (!f) return this.form('field');
     const layer = formIds.indexOf(id);
     for (const [t, d] of [[this.pos, f.pos], [this.nor, f.nor]] as const) { gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, SIDE, SIDE, 1, gl.RGBA, gl.FLOAT, d); }
     const vao = gl.createVertexArray()!;
@@ -222,7 +228,6 @@ export class Marks {
   /** a place's file has come */
   arrived(id: FormId) { this.late.delete(id); this.form(id); }
   private late = new Set<FormId>();
-  half(id: FormId) { return this.form(id).half; }
 
   view(w: number, h: number) {
     this.w = w; this.h = h; this.dpr = Math.min(devicePixelRatio || 1, this.cap);
@@ -240,12 +245,12 @@ export class Marks {
   marks(k: number) { this.kind = { from: this.kind.k > 0.5 ? this.kind.to : this.kind.from, to: k, k: this.still ? 1 : 0 }; }
 
   private turn(id: FormId, f: Form, dt: number): number[] {
-    const y = this.yaw.get(id);
-    let at = y && this.frames - y.seen < 3 ? y.at : f.turn ? (f.face ? -0.4 : -0.5) : 0;
-    if (!this.still) at += dt * (f.turn || 0.55);
-    if (this.still) at = f.face ? 0 : f.turn ? 0.45 : -0.6;
+    const y = this.yaw.get(id), free = id !== 'route';
+    let at = y && this.frames - y.seen < 3 ? y.at : f.turn ? (f.face ? -0.4 : -0.5) : -1.1;
+    if (!this.still) at += dt * (f.turn || f.sway[1]);
+    if (this.still) at = f.turn && !f.face ? 0.45 : 0;
     this.yaw.set(id, { at, seen: this.frames });
-    const a = (f.turn ? at : Math.sin(at) * 0.4) + this.push + f.face, p = f.tilt[0] + this.lean + (this.still ? 0 : Math.sin(this.time * 0.43) * 0.05), r = f.tilt[1];
+    const a = (f.turn ? at : Math.sin(at) * f.sway[0]) + (free ? this.push : 0) + f.face, p = f.tilt[0] + (free ? this.lean + (this.still ? 0 : Math.sin(this.time * 0.43) * 0.05) : 0), r = f.tilt[1];
     const [ca, sa, cp, sp, cr, sr] = [Math.cos(a), Math.sin(a), Math.cos(p), Math.sin(p), Math.cos(r), Math.sin(r)];
     // things that lie down turn about their own upright; the rest about the screen's
     const mul = (m: number[], n: number[]) => [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => m[i * 3] * n[j] + m[i * 3 + 1] * n[j + 3] + m[i * 3 + 2] * n[j + 6]));
@@ -265,6 +270,8 @@ export class Marks {
     this.kind.k = Math.min(this.kind.k + dt * 2.6, 1); this.swell = Math.min(this.swell + dt * 1.6, 1);
     for (let i = 0; i < 2; i++) { const n = f.words[i] ?? [-999, -999, -999, -999], o = this.words[i]; for (let c = 0; c < 4; c++) o[c] += (n[c] - o[c]) * (n[0] < -900 || o[0] < -900 ? 1 : ease(9)); }
 
+    const same = f.a === f.b && f.a !== 'field';
+    if (same) f = { ...f, t: 0 };
     const A = this.form(f.a), B = this.form(f.b), Pa = f.at(f.a, false), Pb = f.at(f.b, true), Ra = this.turn(f.a, A, dt), Rb = f.a === f.b ? Ra : this.turn(f.b, B, dt);
     // once it is whole: its lines are drawn, and it is read from top to bottom
     const here = f.t < 0.02 ? f.a : f.t > 0.98 ? f.b : null;
@@ -285,9 +292,9 @@ export class Marks {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.pos); gl.uniform1i(m.u('uPos'), 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.nor); gl.uniform1i(m.u('uNor'), 1); gl.activeTexture(gl.TEXTURE0);
     gl.uniform2i(m.u('uForm'), A.layer, B.layer); gl.uniform1f(m.u('uT'), f.t); gl.uniform1f(m.u('uTime'), this.time); gl.uniform1f(m.u('uScan'), here ? this.scan : 9); gl.uniform1f(m.u('uSwell'), this.still ? 1 : smooth(this.swell));
-    for (const [n, F, P, id] of [['uClearA', A, Pa, f.a], ['uClearB', B, Pb, f.b]] as const) gl.uniform3f(m.u(n), F.half[0] * P.unit, F.half[1] * P.unit, id === 'star' || id === 'drawn' ? 0.62 : 2.6);
+    for (const [n, F, P, id] of [['uClearA', A, Pa, f.a], ['uClearB', B, Pb, f.b]] as const) gl.uniform3f(m.u(n), F.half[0] * P.unit, id === 'route' ? 0 : F.half[1] * P.unit, 2.6);
     gl.uniform2f(m.u('uSky'), Pa.sky, Pb.sky); gl.uniform3f(m.u('uHand'), this.hand.x, this.hand.y, this.still ? 0 : this.hand.on); gl.uniform4fv(m.u('uWords'), this.words.flat()); gl.uniform3f(m.u('uKind'), this.kind.from, this.kind.to, smooth(this.kind.k));
-    gl.uniform2f(m.u('uRipple'), f.a === 'crowd' ? 1 : 0, f.b === 'crowd' ? 1 : 0);
+    gl.uniform1f(m.u('uWay'), f.way);
     gl.enable(gl.DEPTH_TEST); gl.colorMask(false, false, false, false); gl.uniform1i(m.u('uSolid'), 1); gl.drawArrays(gl.POINTS, 0, N);
     gl.colorMask(true, true, true, true); gl.depthMask(false); gl.uniform1i(m.u('uSolid'), 0); gl.drawArrays(gl.POINTS, 0, N);
 

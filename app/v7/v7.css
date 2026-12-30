@@ -1,4 +1,4 @@
-/* /v7: v5's light paper and printed places, v6's ten thousand marks and its blue ending. */
+/* /v7: v5's places and journeys on light paper, drawn by v6's marks; it ends on v6's blue. */
 .v7 {
   --blue: #0000ff;
   --night: #05060c;
@@ -13,7 +13,7 @@
 }
 html:has(.v7) { background: #f7f6f2; scroll-behavior: auto; }
 .v7 :where(*, *::before, *::after) { box-sizing: border-box; margin: 0; padding: 0; }
-.v7 :where(ol) { list-style: none; }
+.v7 :where(ol, ul) { list-style: none; }
 .v7 :where(a) { color: inherit; text-decoration: none; }
 .v7 :where(button) { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 .v7 :where(svg, canvas) { display: block; }
@@ -77,6 +77,7 @@ html:has(.v7) { background: #f7f6f2; scroll-behavior: auto; }
 .v7-scene[data-on] :is(a, button) { pointer-events: auto; }
 .v7-copy { position: absolute; left: var(--pad); bottom: clamp(34px, 6.2svh, 64px); width: min(31vw, 480px); display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: clamp(14px, 2.4svh, 24px); }
 .v7-is-top .v7-copy { width: 46vw; }
+.v7-is-top .v7-copy > p { text-wrap: balance; }
 .v7-is-hello .v7-copy { width: auto; right: var(--pad); }
 .v7-is-hello .v7-h { font-size: clamp(54px, 8.6vw, 164px); line-height: 0.93; letter-spacing: -0.034em; }
 .v7-mail { font: 400 clamp(28px, 3.2vw, 56px)/1.15 var(--f-serif), Georgia, serif; letter-spacing: -0.012em; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1.5px no-repeat; transition: background-size 0.5s var(--cut); }
@@ -90,6 +91,38 @@ html:has(.v7) { background: #f7f6f2; scroll-behavior: auto; }
 .v7-kinds button:hover { box-shadow: inset 0 0 0 1.5px var(--hot); }
 .v7-kinds button[aria-pressed='true'] { background: var(--hot); color: var(--bg); }
 .v7-kinds svg { width: 15px; }
+
+/* ------------------- a place: where one is, and what was made there */
+.v7-place { position: absolute; left: calc(var(--pad) + min(34vw, 560px)); right: var(--pad); top: 98px; display: flex; justify-content: space-between; gap: 24px; font-size: 15px; line-height: 1.3; font-weight: 500; color: var(--hot); }
+.v7-copy:has(.v7-list) { width: min(33vw, 500px); gap: clamp(12px, 2svh, 20px); }
+.v7-list { width: 100%; border-bottom: 1px solid var(--rule); }
+.v7-list li { border-top: 1px solid var(--rule); display: grid; grid-template-rows: auto 0fr; transition: grid-template-rows 0.5s var(--cut); }
+.v7-list li[data-now] { grid-template-rows: auto 1fr; }
+.v7-list button { display: block; width: 100%; min-height: 42px; padding: 8px 0; text-align: left; font-weight: 500; color: var(--soft); transition: color 0.2s; }
+.v7-list button:hover, .v7-list [data-now] button { color: var(--hot); }
+.v7-list li > div { overflow: hidden; opacity: 0; transition: opacity 0.2s linear; }
+.v7-list [data-now] > div { opacity: 1; transition: opacity 0.3s linear 0.12s; }
+/* every note takes the same room, so nothing moves when the next one opens */
+.v7-list p { min-height: calc(3em + 14px); padding-bottom: 14px; font-size: 16px; line-height: 1.5; color: var(--soft); text-wrap: pretty; }
+
+/* ---------------------------------- a journey: from here to there, and how far */
+.v7-plane { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; }
+.v7-plane svg { width: 44px; height: 44px; }
+.v7-trip { position: absolute; left: 50%; top: 42svh; width: min(68vw, 1190px); transform: translateX(-50%); font-family: var(--f-serif), Georgia, serif; }
+.v7-ends { display: flex; justify-content: space-between; align-items: baseline; font-size: clamp(26px, 2.8vw, 50px); line-height: 1.1; }
+.v7-ends span:last-child { text-align: right; }
+.v7-ends small { display: block; font: 500 16px/1.5 var(--f-sans), sans-serif; opacity: 0.85; }
+.v7-km { text-align: center; font-size: clamp(74px, 15vw, 270px); line-height: 1; letter-spacing: -0.04em; font-style: italic; font-variant-numeric: tabular-nums; white-space: nowrap; margin-top: -0.12em; }
+.v7 .v7-km b { font-weight: 400; }
+
+/* --------------------------------------------------- the drawings, v5's sheet */
+.v7-kit { position: absolute; right: var(--pad); top: calc(50% + 28px); transform: translateY(-50%); width: min(54vw, calc((100svh - 170px) * 1.333)); display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--rule); border-width: 1px 0 0 1px; }
+.v7-kit li { aspect-ratio: 1; display: grid; place-items: center; color: var(--hot); border: 1px solid var(--rule); border-width: 0 1px 1px 0; background: linear-gradient(135deg, var(--hot) 50%, var(--bg) 50%) 100% 100% / 250% 250%; background-clip: padding-box; transition: background-position 0.55s var(--cut), color 0.2s linear; }
+.v7-kit li[data-now] { background-position: 0 0; color: var(--bg); }
+.v7-kit svg { width: 82%; overflow: visible; transition: transform 0.7s var(--cut); }
+.v7-kit li[data-now] svg { transform: scale(1.06) rotate(12deg); }
+.v7-ln { fill: none; stroke: currentColor; stroke-width: 1.1; }
+.v7-ik { fill: currentColor; }
 
 /* ----------------------------- the frame, and the note beside what is in it */
 .v7-frame { opacity: 0; transition: opacity 0.16s linear; }
@@ -116,6 +149,14 @@ html:has(.v7) { background: #f7f6f2; scroll-behavior: auto; }
 }
 
 @media (max-width: 1120px) { .v7-nav { gap: 15px; font-size: 14px; } }
+@media (max-height: 740px) and (min-height: 521px) and (min-aspect-ratio: 1/1) {
+  .v7-copy:has(.v7-list) { gap: 9px; bottom: 26px; }
+  .v7-copy:has(.v7-list) .v7-h { font-size: min(4vw, 48px); }
+  .v7-copy:has(.v7-list) > p, .v7-list button { font-size: 15.5px; line-height: 1.45; }
+  .v7-list button { min-height: 32px; padding: 4px 0; }
+  .v7-list p { font-size: 15px; min-height: calc(3em + 6px); padding-bottom: 6px; }
+  .v7-copy:has(.v7-list) .v7-link { min-height: 32px; background-position: 0 calc(100% - 3px); }
+}
 
 /* ------------------------------- no WebGL: one still picture for each scene */
 [data-flat] .v7-scene { background: var(--bg); z-index: 0; }
@@ -127,7 +168,6 @@ html:has(.v7) { background: #f7f6f2; scroll-behavior: auto; }
 [data-flat] .v7-is-seattle { --pic: url(/v7/seattle.webp); }
 [data-flat] .v7-is-tokyo { --pic: url(/v7/tokyo.webp); }
 [data-flat] .v7-is-california { --pic: url(/v7/california.webp); }
-[data-flat] .v7-is-likes { --pic: url(/v7/likes.webp); }
 [data-flat] .v7-frame { display: none; }
 
 /* -------------------------------------------- phones: picture above words */
@@ -146,6 +186,20 @@ html:has(.v7) { background: #f7f6f2; scroll-behavior: auto; }
   .v7-btn { min-height: 50px; }
   .v7-kinds { width: 100%; flex-wrap: nowrap; }
   .v7-kinds button { flex: 1; justify-content: center; padding: 0 4px; gap: 6px; font-size: 14px; }
+  .v7-place { left: var(--pad); top: 74px; font-size: 14px; }
+  .v7-place span:first-child { display: none; }
+  .v7-copy:has(.v7-list) { width: auto; flex: 1; display: flex; flex-direction: column; align-items: flex-start; }
+  .v7-list { order: 1; margin-top: auto; border: 0; }
+  .v7-list li { display: none; border: 0; }
+  .v7-list li[data-now] { display: block; }
+  .v7-list button { min-height: 0; padding: 4px 0 1px; font-weight: 600; }
+  .v7-is-tokyo .v7-list p { min-height: 2.9em; }
+  .v7-list p { min-height: 4.3em; padding: 0; font-size: inherit; line-height: 1.42; }
+  .v7-plane svg { width: 32px; height: 32px; margin: 6px; }
+  .v7-trip { width: auto; left: var(--pad); right: var(--pad); top: 44svh; transform: none; }
+  .v7-km { font-size: 24vw; margin-top: 3svh; }
+  .v7-kit { position: static; order: -1; transform: none; margin: 0 auto 18px; width: min(100%, calc((var(--mid) * 1svh - 62px) * 1.333)); }
+  .v7-scene.v7-is-likes { padding-top: 80px; }
   .v7-notes { position: relative; margin-top: auto; height: 6.6em; }
   .v7-notes > li { left: 0; top: auto; bottom: 0; width: 100%; transform: none; min-height: 6.2em; }
   .v7-is-california .v7-notes, .v7-is-california .v7-notes > li { height: auto; min-height: 3.7em; }
@@ -161,6 +215,7 @@ html:has(.v7) { background: #f7f6f2; scroll-behavior: auto; }
 @media (max-aspect-ratio: 1/1) and (max-width: 700px) and (max-height: 720px) {
   .v7-stage { --mid: 45; }
   .v7-notes, .v7-notes > li { min-height: 0; height: auto; }
+  .v7-list p { min-height: 2.9em; }
   .v7-notes > li { position: relative; display: none; }
   .v7-notes > li[data-now] { display: block; }
 }
@@ -170,7 +225,7 @@ html:has(.v7) { background: #f7f6f2; scroll-behavior: auto; }
   .v7-scene { padding-top: calc(var(--mid) * 1svh + 8px); padding-bottom: 12px; }
   .v7-btn { min-height: 42px; }
   .v7-link { min-height: 30px; font-size: 15px; background-position: 0 calc(100% - 2px); }
-  .v7-is-tokyo .v7-notes p, .v7-is-kikaru .v7-notes p, .v7-is-seattle .v7-notes p { display: none; }
+  .v7-list p { display: none; }
 }
 /* a phone held sideways, or a very low window */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
@@ -194,6 +249,16 @@ html:has(.v7) { background: #f7f6f2; scroll-behavior: auto; }
   .v7-notes h3 { font-size: 21px; }
   .v7-notes p { margin-top: 3px; font-size: 13px; line-height: 1.36; }
   .v7-ticks { margin: 0 0 2px -11px; }
+  .v7-copy:has(.v7-list) { width: 36vw; gap: 6px; }
+  .v7-list { border: 0; }
+  .v7-list li { display: none; border: 0; }
+  .v7-list li[data-now] { display: block; }
+  .v7-list button { min-height: 0; padding: 0; }
+  .v7-list p { display: none; }
+  .v7-place { top: 58px; left: 42vw; font-size: 12.5px; }
+  .v7-trip { top: 46svh; }
+  .v7-km { font-size: 14vw; margin-top: 0; }
+  .v7-kit { width: min(50vw, calc((100svh - 76px) * 1.333)); top: calc(50% + 24px); }
 }
 @media (max-height: 360px) and (min-aspect-ratio: 1/1) {
   .v7 { font-size: 12px; }
@@ -216,5 +281,9 @@ html:has(.v7) { background: #f7f6f2; scroll-behavior: auto; }
   .v7-scene :is(a, button) { pointer-events: auto; }
   .v7-copy, .v7-is-top .v7-copy { position: static; width: auto; }
   .v7-notes { position: static; height: auto; display: flex; flex-wrap: wrap; gap: 28px 48px; margin-top: 34px; }
+  .v7-list li > div { opacity: 1; }
+  .v7-list li { display: block; }
+  .v7-plane { display: none; }
+  .v7-place, .v7-trip, .v7-kit { position: static; transform: none; width: auto; margin: 0 0 24px; }
   .v7-notes > li { position: static; width: 260px; min-height: 0; transform: none; opacity: 1; visibility: visible; }
 }

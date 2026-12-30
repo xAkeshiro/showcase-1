@@ -1,11 +1,13 @@
 """
-Turns v5's four places into marks and lines for /v7: round pieces of real ground
-with the landmark on them, as public/v7/<place>.bin.
+Turns v5's places into marks and lines for /v7: round pieces of real ground with
+what stands on them, as public/v7/<place>.bin.
 
     python art/v7/places.py        (needs numpy, Pillow and contourpy)
 
 Sources are v4's: height maps (metres = R * 256 + G - 6000, B is the shoreline)
-and landmarks.glb. A file is: marks, lines (u32 each), then per mark
+and landmarks.glb. A file is: marks, lines (u32 each), distance between marks,
+half the width and height it needs, camera height and the way one looks (f32,
+degrees), then per mark
 i16 x y z, u8 size, u8 kind, i8 nx ny nz, u8 0, and per line i16 a.xyz b.xyz,
 u8 order, u8 width. Positions are in units of 1/16000 of the ground's radius.
 """
@@ -16,7 +18,8 @@ from PIL import Image
 from contourpy import contour_generator
 
 ROOT = Path(__file__).resolve().parents[2]
-SEA, LAND, SIDE, WORK, LOOSE = 3, 4, 5, 6, 7
+PLAIN, INK, SEA, LAND, SIDE, WORK, LOOSE = 0, 1, 3, 4, 5, 6, 7
+FINE = 0.6  # solid ink is laid down in smaller marks, closer together, as in forms.ts
 rad = math.pi / 180
 merc_x = lambda lon, z: (lon + 180) / 360 * 2 ** z
 merc_y = lambda lat, z: (1 - math.asinh(math.tan(lat * rad)) / math.pi) / 2 * 2 ** z
@@ -27,11 +30,14 @@ MAPS = dict(
     oahu=dict(z=11, tx=121, ty=896, per=256, ox=1112, oy=716, km=0.0711),
     seattle=city(161, 355, (47.6062, -122.3321)), tokyo=city(904, 400, (35.6895, 139.6917)), sacramento=city(163, 389, (38.5816, -121.4944)))
 PLACES = dict(
-    oahu=dict(map='oahu', mid=(21.475, -157.97), r=40, ex=3.4, step=75, look=58, sea=0.72, full=4200, lift=0.02, ring=True, loose=120),
-    seattle=dict(map='seattle', mid=(47.24, -122.08), r=62, ex=6.7, step=330, look=132, sea=0.62, full=260, lift=0.40, model=['space_needle'], at=(47.6205, -122.3493), tall=1.3),
-    tokyo=dict(map='tokyo', mid=(35.53, 139.27), r=64, ex=6.7, step=290, look=264, sea=0.75, full=1600, lift=0.42, model=['tokyo_tower'], at=(35.6586, 139.7454), tall=1.36),
-    california=dict(map='sacramento', mid=(38.66, -121.2), r=68, ex=5.5, step=260, look=62, sea=0.6, full=1000, lift=0.06, model=['bridge', 'bridge_span'], put=(0, 0.035, 0.12), tall=1.3, yaw=24, river=True))
-TOTAL, DEEP = 7200, 0.2
+    oahu=dict(map='oahu', mid=(21.475, -157.97), r=40, ex=3.4, step=75, look=58, up=43, sea=0.72, full=4200, lift=0.02, half=(1.22, 0.92), ring=True, loose=170),
+    honolulu=dict(map='oahu', mid=(21.352, -157.865), r=16, ex=2.7, step=60, look=14, up=33, sea=0.62, full=700, ring=True, stand='star', at=(21.3069, -157.8583), tall=1.0, yaw=0),
+    koko=dict(map='oahu', mid=(21.2815, -157.6885), r=3.6, ex=1.35, step=25, look=-24, up=33, sea=0.6, full=220, ring=True, stand='numbers', at=(21.2829, -157.6865), tall=0.92, yaw=18),
+    diamond=dict(map='oahu', mid=(21.2635, -157.806), r=3.4, ex=1.7, step=20, look=18, up=33, sea=0.6, full=300, ring=True, stand='k', at=(21.2597, -157.8118), tall=0.44, yaw=-16),
+    seattle=dict(map='seattle', mid=(47.24, -122.08), r=62, ex=6.7, step=330, look=132, up=25, sea=0.62, full=260, ring=True, model=['space_needle'], at=(47.6205, -122.3493), tall=1.3),
+    tokyo=dict(map='tokyo', mid=(35.53, 139.27), r=64, ex=6.7, step=290, look=264, up=25, sea=0.75, full=1600, ring=True, model=['tokyo_tower'], at=(35.6586, 139.7454), tall=1.36),
+    california=dict(map='sacramento', mid=(38.66, -121.2), r=68, ex=5.5, step=260, look=62, up=30, sea=0.6, full=1000, lift=0.06, half=(1.04, 0.78), model=['bridge', 'bridge_span'], put=(0, 0.035, 0.12), tall=1.3, yaw=24, river=True))
+TOTAL, DEEP, FINEST = 13584, 0.2, 4200
 rng = np.random.default_rng(7)
 
 def glb():
@@ -66,6 +72,44 @@ def surface(t, count):
     for _ in range(count - 1): far = np.minimum(far, ((q - q[pick[-1]]) ** 2).sum(1)); pick.append(int(far.argmax()))
     return p[pick], m[pick]
 
+# ---- what stands on Oahu: drawn as outlines, x to the right and y up, and given thickness
+px = lambda l: [((x - 745) / 433, (593 - y) / 433) for x, y in l]
+K = [px([(214, 160), (360, 160), (214, 306)]), px([(214, 436), (361, 292), (361, 628), (800, 160), (1020, 160), (214, 1012)]), px([(786, 536), (1276, 1026), (1004, 1026), (654, 668)])]
+C = 0.05
+ONE = [[(0, -0.5 + C), (0.5, C), (0.5, 1), (0.1, 1), (-0.4, 0.5), (-0.4, -0.05), (0, 0.35)], [(0, -1), (0.5, -1), (0.5, -C), (0, -0.5 - C)]]
+TWO = [[(0, 0.54), (0.19 - C, 0.54), (0.65 - C, 1), (0, 1)], [(0.65 + C, 1), (0.19 + C, 0.54), (0.84, 0.54), (0.84, 0.29), (0, -0.55), (0, -1), (1.3, -1), (1.3, -0.54), (0.71, -0.54), (1.3, 0.05), (1.3, 0.7), (1, 1)]]
+def star():
+    tip = [(0, 1), (1, 0), (0, -1), (-1, 0)]; out = []
+    for i, (a, b) in enumerate(tip):
+        c, d = tip[(i + 1) % 4]
+        for t in np.arange(0, 1, 1 / 14): u = 1 - t; out.append((u * u * a + 0.26 * u * t * (a + c) + t * t * c, u * u * b + 0.26 * u * t * (b + d) + t * t * d))
+    return out
+def standing(kind):
+    """(outline, back, front, kind of mark, corners show) for each piece, and loose lines"""
+    at = lambda p, x, y, k: [(x + a * k, y + b * k) for a, b in p]
+    if kind == 'star': return [(at(star(), 0, 0.5, 0.17), -0.02, 0.02, INK, False)], [[(0, 0, 0), (0, 0.34, 0)]]
+    if kind == 'k': return [(at(p, 0, 1.75, 1), -0.22, 0.22, PLAIN, True) for p in K], [[(0, 0, 0), (0, 0.76, 0)]]
+    out = []
+    for num, x, h, mid in ((ONE, -0.31, 0.46, 0.05), (TWO, 0.31, 0.21, 0.65)):
+        out.append(([(x - 0.29, 0), (x + 0.29, 0), (x + 0.29, h), (x - 0.29, h)], -0.2, 0.2, WORK, True))
+        out += [(at(p, x - mid * 0.32, h + 0.32, 0.32), -0.067, 0.067, INK, True) for p in num]
+    return out, []
+def inside(p, x, y):
+    on = np.zeros(len(x), bool)
+    for (a, b), (c, d) in zip(p, p[-1:] + p[:-1]):
+        if b != d: on ^= ((b > y) != (d > y)) & (x < (c - a) * (y - b) / (d - b) + a)
+    return on
+def solid(p, z0, z1, gap):
+    """even rows of marks on the front, the back and the sides of an outline"""
+    q = np.array(p); lo, hi = q.min(0), q.max(0); nx, ny = (max(int(round(v / gap)), 1) for v in hi - lo)
+    x, y = (g.ravel() for g in np.meshgrid(lo[0] + (np.arange(nx) + 0.5) / nx * (hi[0] - lo[0]), lo[1] + (np.arange(ny) + 0.5) / ny * (hi[1] - lo[1]))); on = inside(p, x, y); x, y = x[on], y[on]
+    P = [np.column_stack([x, y, np.full(len(x), z)]) for z in (z1, z0)]; N = [np.tile([0, 0, s], (len(x), 1)) for s in (1.0, -1.0)]
+    turn = sum(a * d - c * b for (a, b), (c, d) in zip(p, p[1:] + p[:1])) > 0
+    for a, b in zip(q, np.roll(q, -1, 0)):
+        d = b - a; l = np.hypot(*d); n, m = max(int(round(l / gap)), 1), max(int(round((z1 - z0) / gap)), 1); u, v = (g.ravel() for g in np.meshgrid((np.arange(n) + 0.5) / n, (np.arange(m) + 0.5) / m))
+        P.append(np.column_stack([a[0] + d[0] * u, a[1] + d[1] * u, z0 + (z1 - z0) * v])); N.append(np.tile(np.array([d[1], -d[0], 0]) / l * (1 if turn else -1), (len(u), 1)))
+    return np.concatenate(P), np.concatenate(N)
+
 def simplify(l, tol):
     """drop the points of a line that do not change it"""
     keep = np.zeros(len(l), bool); keep[[0, -1]] = True; todo = [(0, len(l) - 1)]
@@ -94,28 +138,47 @@ def place(name, s, models):
         for _ in range(n): p = np.pad(a, 1, mode='edge'); a = (p[1:-1, 1:-1] * 4 + p[:-2, 1:-1] * 2 + p[2:, 1:-1] * 2 + p[1:-1, :-2] * 2 + p[1:-1, 2:] * 2 + p[:-2, :-2] + p[2:, 2:] + p[:-2, 2:] + p[2:, :-2]) / 16
         return a
     h, land = soft(h, 2), soft(land, 1)
-    z = np.maximum(h, 0) * (land > 0.5) * 0.001 * s['ex'] / r; dy, dx = np.gradient(soft(z, 7), step)
+    z = np.maximum(h, 0) * (land > 0.5) * 0.001 * s['ex'] / r; dy, dx = np.gradient(soft(z, 7 if s['map'] == 'oahu' else 16), step)
     def read(a, x, y): fx, fy = (x + 1.02) / step, (y + 1.02) / step; i, j = np.clip(fx.astype(int), 0, G - 2), np.clip(fy.astype(int), 0, G - 2); u, v = fx - i, fy - j; return (a[j, i] * (1 - u) + a[j, i + 1] * u) * (1 - v) + (a[j + 1, i] * (1 - u) + a[j + 1, i + 1] * u) * v
 
     marks, lines = [], []
     def mark(p, n, size, kind): marks.append(np.column_stack([p, n, np.broadcast_to(size, len(p)), np.full(len(p), kind)]))
     def line(p, wide, order=None): d = np.hypot(p[:, 0], p[:, 1]) if order is None else np.full(len(p), order); lines.append(np.column_stack([p[:-1], p[1:], d[:-1], np.full(len(p) - 1, wide)]))
 
-    if 'model' in s:
-        tri = np.concatenate([models[k] for k in s['model']]) * s['tall']; a = (s.get('yaw', 0) - s['look']) * rad; c, d = math.cos(a), math.sin(a)
+    ready = 0
+    if 'model' in s or 'stand' in s:
+        a = (s.get('yaw', 0) - s['look']) * rad; c, d = math.cos(a), math.sin(a)
         turn = lambda q: np.stack([q[..., 0] * c + q[..., 2] * d, -(-q[..., 0] * d + q[..., 2] * c), q[..., 1]], -1)  # to x east, y north, z up
         if 'at' in s: u = (to(s['at']) - at) / r; foot = np.array([u[0], -u[1], float(read(z, np.array([u[0]]), np.array([-u[1]]))[0])])
         else: foot = np.array([s['put'][0], -s['put'][2], s['put'][1]])
-        p, n = surface(tri, 2300); work = turn(p) + foot, turn(n), np.median([np.partition(((p - v) ** 2).sum(1), 4)[4] for v in p[::9]]) ** 0.5
-        for e in edges(tri): line(turn(e) + foot, 1.1, 0.15 + 0.6 * float(e[:, 1].mean()) / s['tall'])
+        if 'stand' in s:
+            pieces, loose = standing(s['stand']); t = s['tall']
+            def pile(gap):  # its marks for one distance between them
+                for p, z0, z1, kind, _ in pieces:
+                    q, n = solid(p, z0, z1, gap * (FINE if kind == INK else 1) / t); q = turn(q * t) + foot; edge = np.abs(n[:, 2]) < 0.5; n = turn(n)
+                    if kind == INK: yield q[~edge], n[~edge], FINE, INK; yield q[edge], n[edge], 0.26, PLAIN  # solid in front, open at the sides
+                    else: yield q, n, 1.0, kind
+            for p, z0, z1, _, corners in pieces:
+                q = np.array(p + p[:1])
+                for e_ in (z0, z1): line(turn(np.column_stack([q, np.full(len(q), e_)]) * t) + foot, 1.2, 0.7)
+                if corners:
+                    for a_, b_ in p: line(turn(np.array([[a_, b_, z0], [a_, b_, z1]]) * t) + foot, 1.2, 0.8)
+            for l in loose: line(turn(np.array(l, float) * t) + foot, 1.4, 0.6)
+        else:
+            tri = np.concatenate([models[k] for k in s['model']]) * s['tall']; ready = FINEST
+            p, n = surface(tri, FINEST); work = turn(p) + foot, turn(n), np.median([np.partition(((p - v) ** 2).sum(1), 4)[4] for v in p[::9]]) ** 0.5
+        for e in edges(tri) if 'model' in s else []: line(turn(e) + foot, 1.1, 0.15 + 0.6 * float(e[:, 1].mean()) / s['tall'])
     if s.get('loose'):
         a = rng.random(s['loose']) * math.tau; mark(np.column_stack([np.cos(a), np.sin(a), np.full(len(a), -0.1)]), np.column_stack([rng.random(len(a)) * 2 - 1, rng.random(len(a)), rng.random(len(a))]), 1.0, LOOSE)
-    room = TOTAL - sum(map(len, marks)) - (2300 if 'model' in s else 0); gap = 0.02
+    room = TOTAL - sum(map(len, marks)) - ready; gap = 0.012
     while True:  # as close together as there are marks for
         k = np.arange(-1 + gap / 2, 1, gap); x, y = (q.ravel() for q in np.meshgrid(k, k)); on = np.hypot(x, y) < 1 - gap * 0.3; x, y = x[on], y[on]
         round_, down = int(math.tau / gap), int(DEEP / gap)
-        if len(x) + round_ * down <= room: break
+        more = sum(len(p[0]) for p in pile(gap)) if 'stand' in s else 0
+        if len(x) + round_ * down + more <= room: break
         gap += 0.0001
+    if 'stand' in s:
+        for p in pile(gap): mark(*p)
     if 'model' in s: mark(work[0], work[1], min(work[2] / gap, 1.0), WORK)  # its marks are finer than the ground's
     zz, is_land = read(z, x, y), read(land, x, y) > 0.5; n = np.column_stack([-read(dx, x, y), -read(dy, x, y), np.ones(len(x))]); n /= np.linalg.norm(n, axis=1)[:, None]
     water = 0.12 + (s['sea'] - 0.12) * np.clip(-read(h, x, y) / s['full'], 0, 1) ** 0.55
@@ -140,12 +203,18 @@ def place(name, s, models):
         line(np.column_stack([np.cos(a) * 1.12, np.sin(a) * 1.12, np.full(121, -DEEP / 2)]), 0.9, 0.8)
         for i in range(36): c, d, e = math.cos(i * 10 * rad), math.sin(i * 10 * rad), 1.145 if i % 9 else 1.2; line(np.array([[c * 1.12, d * 1.12, -DEEP / 2], [c * e, d * e, -DEEP / 2]]), 0.9, 0.85)
 
-    M, L = np.concatenate(marks), np.concatenate(lines); M[:, 2] -= s['lift']; L[:, 2] -= s['lift']; L[:, 5] -= s['lift']
+    M, L = np.concatenate(marks), np.concatenate(lines); su, cu = math.sin(s['up'] * rad), math.cos(s['up'] * rad)
+    if 'half' in s: lift, half = s['lift'], s['half']
+    else:  # what it takes up as it sways, and the lift that puts that in the middle
+        P = np.concatenate([M[:, :3], L[:, :3]]); X_, Y_ = [], []
+        for t in np.arange(-0.45, 0.46, 0.15): c, d = math.cos(s['look'] * rad + t), math.sin(s['look'] * rad + t); X_.append(np.abs(P[:, 0] * c - P[:, 1] * d).max()); y_ = (P[:, 0] * d + P[:, 1] * c) * su + P[:, 2] * cu; Y_ += [y_.min(), y_.max()]
+        lift, half = (max(Y_) + min(Y_)) / 2 / cu, (max(X_) * 1.02, (max(Y_) - min(Y_)) / 2 * 1.03)
+    M[:, 2] -= lift; L[:, 2] -= lift; L[:, 5] -= lift
     q = lambda v: np.clip(np.round(v * 16000), -32767, 32767).astype('<i2')
     a = np.zeros(len(M), np.dtype([('p', '<i2', 3), ('s', 'u1'), ('k', 'u1'), ('n', 'i1', 3), ('x', 'u1')])); a['p'], a['s'], a['k'], a['n'] = q(M[:, :3]), np.round(M[:, 6] * 200), M[:, 7], np.round(M[:, 3:6] * 127)
     b = np.zeros(len(L), np.dtype([('p', '<i2', 6), ('o', 'u1'), ('w', 'u1')])); b['p'], b['o'], b['w'] = q(L[:, :6]), np.round(np.clip(L[:, 6], 0, 1) * 200), np.round(L[:, 7] * 100)
-    out = ROOT / f'public/v7/{name}.bin'; out.write_bytes(struct.pack('<IIf', len(M), len(L), gap) + a.tobytes() + b.tobytes())
-    print(f'{name}: {work[2] / gap if "model" in s else 0:.2f} {len(M)} marks {gap:.4f} apart, {len(L)} lines, {out.stat().st_size // 1024} KB', {k: int((M[:, 7] == k).sum()) for k in range(3, 8)})
+    out = ROOT / f'public/v7/{name}.bin'; out.write_bytes(struct.pack('<IIfffff', len(M), len(L), gap, *half, s['up'], s['look']) + a.tobytes() + b.tobytes())
+    print(f'{name}: {len(M)} marks {gap:.4f} apart, half {half[0]:.2f} {half[1]:.2f}, {len(L)} lines, {out.stat().st_size // 1024} KB', {k: int((M[:, 7] == k).sum()) for k in range(8)})
 
 if __name__ == '__main__':
     names = sys.argv[1:] or list(PLACES); models = glb()
