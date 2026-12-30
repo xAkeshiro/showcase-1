@@ -204,6 +204,12 @@ export function VariantContact() {
             >
               V6 TEN THOUSAND MARKS →
             </Link>
+            <Link
+              href="/v7"
+              className="font-mono text-[9px] text-[#767676] hover:text-black tracking-wider transition-colors"
+            >
+              V7 MARKS AND PLACES →
+            </Link>
           </div>
         </div>
 
